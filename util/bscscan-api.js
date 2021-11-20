@@ -1,23 +1,9 @@
-const {
-    API_BASE_URL,
-    API_MODULE,
-    API_MODULE_ACCOUNT,
-    API_ACTION,
-    API_ACTION_TXLIST,
-    API_ADDRESS,
-} = require("../config/config");
+const { API_BASE_URL, API_MODULE, API_MODULE_ACCOUNT, API_ACTION, API_ACTION_TXLIST, API_ADDRESS } = require("../config/config");
 const axios = require("axios");
+const Link = require("../models/link.model");
 
 function getURL(contract) {
-    return (
-        API_BASE_URL +
-        API_MODULE +
-        API_MODULE_ACCOUNT +
-        API_ACTION +
-        API_ACTION_TXLIST +
-        API_ADDRESS +
-        contract
-    );
+    return API_BASE_URL + API_MODULE + API_MODULE_ACCOUNT + API_ACTION + API_ACTION_TXLIST + API_ADDRESS + contract;
 }
 
 async function getTransactionsJson(contract) {
@@ -43,13 +29,7 @@ function getHoldersMap(holders) {
 }
 
 function getUniqueLinks(links) {
-    return links.filter(
-        (link, index, self) =>
-            index ===
-            self.findIndex(
-                t => t.source === link.source && t.target === link.target
-            )
-    );
+    return links.filter((link, index, self) => index === self.findIndex(t => t.source === link.source && t.target === link.target));
 }
 
 function getLinksHelper(transactions, holdersMap) {
@@ -83,9 +63,10 @@ async function getLinks(contract, holders) {
 
     const holdersMap = getHoldersMap(holders);
 
-    const links = getLinksHelper(transactions, holdersMap);
+    let links = getLinksHelper(transactions, holdersMap);
+    links = getUniqueLinks(links);
 
-    return [
+    links = [
         { source: 2, target: 5 },
         { source: 2, target: 20 },
         { source: 2, target: 7 },
@@ -94,6 +75,10 @@ async function getLinks(contract, holders) {
         { source: 50, target: 70 },
         { source: 60, target: 80 },
     ];
+
+    links = links.map(l => new Link({ token_address: contract, ...l }));
+
+    return links;
 }
 
 module.exports = getLinks;
