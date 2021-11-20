@@ -1,14 +1,25 @@
 const sql = require("./db");
 
 const Link = function (link) {
-    this.token_address = token.token_address;
-    this.source = token.source;
-    this.target = token.target;
+    this.token_address = link.token_address;
+    this.source = link.source;
+    this.target = link.target;
 };
 
 Link.create = newLink => {
     return new Promise((resolve, reject) => {
         sql.query("INSERT INTO link SET ?", newLink, (err, res) => {
+            if (err) return reject(err);
+            return resolve();
+        });
+    });
+};
+
+Link.createMany = newLinks => {
+    return new Promise((resolve, reject) => {
+        const linksArray = newLinks.map(Object.values);
+
+        sql.query("INSERT INTO link (token_address, source, target) VALUES ? ", [linksArray], (err, res) => {
             if (err) return reject(err);
             return resolve();
         });
@@ -23,3 +34,14 @@ Link.findAllByToken = token_address => {
         });
     });
 };
+
+Link.deleteAllByToken = token_address => {
+    return new Promise((resolve, reject) => {
+        sql.query("DELETE FROM link WHERE token_address = ?", token_address, (err, res) => {
+            if (err) return reject(err);
+            return resolve();
+        });
+    });
+};
+
+module.exports = Link;

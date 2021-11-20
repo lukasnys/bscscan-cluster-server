@@ -14,6 +14,15 @@ Token.create = newToken => {
     });
 };
 
+Token.updateDate = (token_address, newDate) => {
+    return new Promise((resolve, reject) => {
+        sql.query("UPDATE token SET date_added = ? WHERE token_address = ?", newDate, token_address, (err, res) => {
+            if (err) return reject(err);
+            return resolve();
+        });
+    });
+};
+
 Token.findByAddress = (token_address, result) => {
     return new Promise((resolve, reject) => {
         sql.query("SELECT * FROM token WHERE token_address = ?", token_address, (err, res) => {
