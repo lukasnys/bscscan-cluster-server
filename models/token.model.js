@@ -17,16 +17,14 @@ Token.create = (newToken, result) => {
 };
 
 Token.findByAddress = (token_address, result) => {
-    sql.query(
-        "SELECT * FROM token WHERE token_address = ?",
-        token_address,
-        (err, res) => {
-            if (err) {
-                result(null, err);
-                return;
-            }
-
-            result(null, res);
+    sql.query("SELECT * FROM token WHERE token_address = ?", token_address, (err, res) => {
+        if (err) {
+            result(null, err);
+            return;
         }
-    );
+
+        result(null, res);
+    });
 };
+
+module.exports = Token;
