@@ -6,22 +6,20 @@ const Link = function (link) {
     this.target = token.target;
 };
 
-Link.create = (newLink, result) => {
-    sql.query("INSERT INTO link SET ?", newLink, (err, res) => {
-        if (err) {
-            result(err, null);
-            return;
-        }
+Link.create = newLink => {
+    return new Promise((resolve, reject) => {
+        sql.query("INSERT INTO link SET ?", newLink, (err, res) => {
+            if (err) return reject(err);
+            return resolve();
+        });
     });
 };
 
-Link.findAllByToken = (token_address, result) => {
-    sql.query("SELECT * FROM link WHERE token_address = ?", token_address, (err, res) => {
-        if (err) {
-            result(err, null);
-            return;
-        }
-
-        result(null, res);
+Link.findAllByToken = token_address => {
+    return new Promise((resolve, reject) => {
+        sql.query("SELECT * FROM link WHERE token_address = ?", token_address, (err, res) => {
+            if (err) return reject(err);
+            return resolve(res);
+        });
     });
 };

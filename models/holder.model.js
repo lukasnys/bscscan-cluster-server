@@ -8,49 +8,43 @@ const Holder = function (holder) {
     this.holder_address = holder.holder_address;
 };
 
-Holder.create = (newHolder, result) => {
-    sql.query("INSERT INTO holder SET ?", newHolder, (err, res) => {
-        if (err) {
-            result(err, null);
-            return;
-        }
+Holder.create = newHolder => {
+    return new Promise((resolve, reject) => {
+        sql.query("INSERT INTO holder SET ?", newHolder, (err, res) => {
+            if (err) return reject(err);
 
-        result(null, null);
+            return resolve();
+        });
     });
 };
 
-Holder.createMany = (newHolders, result) => {
-    const holdersArray = newHolders.map(Object.values);
+Holder.createMany = newHolders => {
+    return new Promise((resolve, reject) => {
+        // Map array of object to array of arrays
+        const holdersArray = newHolders.map(Object.values);
 
-    sql.query("INSERT INTO holder (token_address, id, quantity, percentage, holder_address) VALUES ? ", [holdersArray], (err, res) => {
-        if (err) {
-            result(err, null);
-            return;
-        }
-
-        result(null, null);
+        sql.query("INSERT INTO holder (token_address, id, quantity, percentage, holder_address) VALUES ? ", [holdersArray], (err, res) => {
+            if (err) return reject(err);
+            return resolve();
+        });
     });
 };
 
-Holder.findAllByToken = (token_address, result) => {
-    sql.query("SELECT * FROM holder WHERE token_address = ?", token_address, (err, res) => {
-        if (err) {
-            result(null, err);
-            return;
-        }
-
-        result(null, res);
+Holder.findAllByToken = token_address => {
+    return new Promise((resolve, reject) => {
+        sql.query("SELECT * FROM holder WHERE token_address = ?", token_address, (err, res) => {
+            if (err) return reject(err);
+            return resolve(res);
+        });
     });
 };
 
-Holder.deleteAllByToken = (token, result) => {
-    sql.query("DELETE FROM holder WHERE token = ?", token, (err, res) => {
-        if (err) {
-            result(null, err);
-            return;
-        }
-
-        result(null, res);
+Holder.deleteAllByToken = token => {
+    return new Promise((resolve, reject) => {
+        sql.query("DELETE FROM holder WHERE token = ?", token, (err, res) => {
+            if (err) return reject(err);
+            return resolve();
+        });
     });
 };
 
