@@ -1,6 +1,6 @@
 const puppeteer = require("puppeteer");
 const cheerio = require("cheerio");
-const { BASE_URL, TOKEN, HOLDERS_TAB } = require("./config/config");
+const { BASE_URL, TOKEN, HOLDERS_TAB } = require("../config/config");
 
 const CC = "0x10e24a15bb2b49f6211401af82f0f3ebed05bf71";
 

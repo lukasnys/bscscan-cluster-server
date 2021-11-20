@@ -5,7 +5,7 @@ const {
     API_ACTION,
     API_ACTION_TXLIST,
     API_ADDRESS,
-} = require("./config/config");
+} = require("../config/config");
 const axios = require("axios");
 
 function getURL(contract) {
