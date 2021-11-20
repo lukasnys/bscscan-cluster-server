@@ -5,25 +5,22 @@ const Token = function (token) {
     this.date_added = token.date_added;
 };
 
-Token.create = (newToken, result) => {
-    sql.query("INSERT INTO token SET ?", newToken, (err, res) => {
-        if (err) {
-            result(err, null);
-            return;
-        }
-
-        result(null, newToken);
+Token.create = newToken => {
+    return new Promise((resolve, reject) => {
+        sql.query("INSERT INTO token SET ?", newToken, (err, res) => {
+            if (err) return reject(err);
+            return resolve(res);
+        });
     });
 };
 
 Token.findByAddress = (token_address, result) => {
-    sql.query("SELECT * FROM token WHERE token_address = ?", token_address, (err, res) => {
-        if (err) {
-            result(null, err);
-            return;
-        }
-
-        result(null, res);
+    return new Promise((resolve, reject) => {
+        sql.query("SELECT * FROM token WHERE token_address = ?", token_address, (err, res) => {
+            if (err) return reject(err);
+            if (res.length == 0) return resolve();
+            return resolve(res[0]);
+        });
     });
 };
 
