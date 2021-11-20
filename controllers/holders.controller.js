@@ -3,6 +3,10 @@ const getLinks = require("../util/bscscan-api");
 
 const Token = require("../models/token.model");
 const Holder = require("../models/holder.model");
+const Link = require("../models/link.model");
+
+const HolderVM = require("../viewmodels/holder.viewmodel");
+const LinkVM = require("../viewmodels/link.viewmodel");
 
 const isWithinWeek = date_added => {
     const date = new Date(date_added);
@@ -17,12 +21,33 @@ const isWithinWeek = date_added => {
     return daysDiff < 7;
 };
 
+const getTodayString = () => {
+    const today = new Date();
+    const todayString = `${today.getFullYear()}-${today.getMonth() + 1}-${today.getDate()}`;
+    return todayString;
+};
+
+const deleteCurrentData = async contract => {
+    await Link.deleteAllByToken(contract);
+    await Holder.deleteAllByToken(contract);
+    await Token.updateDate(contract, getTodayString());
+    return true;
+};
+
+const createNewData = async (contract, holders, links) => {
+    const newToken = new Token({ token_address: contract, date_added: getTodayString() });
+    await Token.create(newToken);
+
+    await Holder.createMany(holders);
+    await Link.createMany(links);
+    return true;
+};
+
 const getHolders = async (req, res) => {
     try {
         const contract = req.params.contract;
 
         const token = await Token.findByAddress(contract);
-        console.log(token);
 
         if (token) {
             if (isWithinWeek(token.date_added)) {
@@ -32,33 +57,56 @@ const getHolders = async (req, res) => {
                 return;
             }
 
-            // Token is older than 1 month, delete data then do normal execution
+            await deleteCurrentData(contract);
         }
 
         // We have to scrape holders and save them in database
         const holders = await scrapeHolders(contract);
+        const links = await getLinks(contract, holders);
 
-        const today = new Date();
-        const todayString = `${today.getFullYear()}-${today.getMonth() + 1}-${today.getDate()}`;
+        await createNewData(contract, holders, links);
 
-        const newToken = new Token({ token_address: contract, date_added: todayString });
-        await Token.create(newToken);
+        const holdersVM = holders.map(h => new HolderVM(h));
 
-        await Holder.createMany(holders);
-
-        res.json(holders);
+        res.json(holdersVM);
     } catch (e) {
+        res.status(500);
         console.error(e);
     }
 };
 
 const getHoldersGraph = async (req, res) => {
-    const contract = req.params.contract;
+    try {
+        const contract = req.params.contract;
 
-    const holders = await scrapeHolders(contract);
-    const links = await getLinks(contract, holders);
+        const token = await Token.findByAddress(contract);
 
-    res.json({ holders: holders, links: links });
+        if (token) {
+            if (isWithinWeek(token.date_added)) {
+                // Token is in database and less than 1 week old
+                const holders = await Holder.findAllByToken(contract);
+                const links = await Link.findAllByToken(contract);
+                res.json({ holders: holders, links: links });
+                return;
+            }
+
+            await deleteCurrentData(contract);
+        }
+
+        // We have to scrape holders and save them in database
+        const holders = await scrapeHolders(contract);
+        const links = await getLinks(contract, holders);
+
+        await createNewData(contract, holders, links);
+
+        const holdersVM = holders.map(h => new HolderVM(h));
+        const linksVM = links.map(l => new LinkVM(l));
+
+        res.json({ holders: holdersVM, links: linksVM });
+    } catch (e) {
+        res.status(500);
+        console.error(e);
+    }
 };
 
 module.exports = { getHolders, getHoldersGraph };
