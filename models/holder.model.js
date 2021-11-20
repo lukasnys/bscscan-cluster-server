@@ -15,7 +15,20 @@ Holder.create = (newHolder, result) => {
             return;
         }
 
-        result(null, newHolder);
+        result(null, null);
+    });
+};
+
+Holder.createMany = (newHolders, result) => {
+    const holdersArray = newHolders.map(Object.values);
+
+    sql.query("INSERT INTO holder (token_address, id, quantity, percentage, holder_address) VALUES ? ", [holdersArray], (err, res) => {
+        if (err) {
+            result(err, null);
+            return;
+        }
+
+        result(null, null);
     });
 };
 
