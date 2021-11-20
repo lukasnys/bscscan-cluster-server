@@ -19,7 +19,7 @@ CREATE TABLE IF NOT EXISTS link (
     source INT NOT NULL,
     target INT NOT NULL,
     PRIMARY KEY (token_address, source, target),
-    FOREIGN KEY (token_address) REFERENCES token(token_address),
-    FOREIGN KEY (source) REFERENCES holder(id),
-    FOREIGN KEY (target) REFERENCES holder(id)
+    FOREIGN KEY (token_address) REFERENCES token(token_address)
 );
+
+GRANT SELECT, UPDATE, INSERT, DELETE ON bscscan_cluster.* TO 'lukas'@'localhost'
