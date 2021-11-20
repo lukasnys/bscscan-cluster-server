@@ -1,5 +1,4 @@
 const mysql = require("mysql");
-const { connect } = require("puppeteer");
 const DBCONFIG = require("../config/db.config");
 
 const connection = mysql.createConnection({
