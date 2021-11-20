@@ -1,11 +1,11 @@
 const sql = require("./db.js");
 
 const Holder = function (holder) {
+    this.token_address = holder.token_address;
     this.id = holder.id;
-    this.address = holder.address;
     this.quantity = holder.quantity;
     this.percentage = holder.percentage;
-    this.token = holder.token;
+    this.holder_address = holder.holder_address;
 };
 
 Holder.create = (newHolder, result) => {
@@ -15,12 +15,12 @@ Holder.create = (newHolder, result) => {
             return;
         }
 
-        result(null, ...newHolder);
+        result(null, newHolder);
     });
 };
 
-Holder.findAllByToken = (token, result) => {
-    sql.query("SELECT * FROM holder WHERE token = ?", token, (err, res) => {
+Holder.findAllByToken = (token_address, result) => {
+    sql.query("SELECT * FROM holder WHERE token_address = ?", token_address, (err, res) => {
         if (err) {
             result(null, err);
             return;
@@ -37,7 +37,7 @@ Holder.deleteAllByToken = (token, result) => {
             return;
         }
 
-        result(null, rest);
+        result(null, res);
     });
 };
 
