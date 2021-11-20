@@ -3,55 +3,53 @@ const getLinks = require("../util/bscscan-api");
 
 const Token = require("../models/token.model");
 const Holder = require("../models/holder.model");
-const e = require("express");
 
 const isWithinWeek = date_added => {
-    console.log(date_added);
+    const date = new Date(date_added);
+    const today = new Date();
+
+    date.setHours(0, 0, 0);
+    today.setHours(0, 0, 0);
+
+    const difference = today.getTime() - date.getTime();
+
+    const daysDiff = Math.floor(difference / (1000 * 3600 * 42));
+    return daysDiff < 7;
 };
 
-// Flow: check database, if scraped within a week return the database version
 const getHolders = async (req, res) => {
-    const contract = req.params.contract;
+    try {
+        const contract = req.params.contract;
 
-    Token.findByAddress(contract, async (err, token) => {
-        if (err) {
-            const holders = await scrapeHolders(contract);
+        const token = await Token.findByAddress(contract);
+        console.log(token);
 
-            const holdersWithContract = holders.map(h => Holder({ token_address: contract, ...h }));
-            Holder.createMany(holdersWithContract, (err, res) => {
-                if (err) {
-                    res.json(holders);
-                }
-            });
-
-            res.json(holders);
-        }
-
-        console.log("token: ", token);
-
-        if (isWithinWeek(token.date_added)) {
-            Holder.findAllByToken(token.token_address, (err, holders) => {
-                if (err) res.send(err);
-
+        if (token) {
+            if (isWithinWeek(token.date_added)) {
+                // Token is in database and less than 1 week old
+                const holders = await Holder.findAllByToken(contract);
                 res.json(holders);
-            });
+                return;
+            }
+
+            // Token is older than 1 month, delete data then do normal execution
         }
 
+        // We have to scrape holders and save them in database
         const holders = await scrapeHolders(contract);
 
         const today = new Date();
-        const today_string = `${today.getFullYear()}-${today.getMonth() + 1}-${today.getDate()}`;
-        const newToken = Token({ token_address: contract, date_added: today_string });
+        const todayString = `${today.getFullYear()}-${today.getMonth() + 1}-${today.getDate()}`;
 
-        Token.create(newToken, async (err, _) => {
-            if (err) {
-                const holders = await scrapeHolders(contract);
-                res.json(holders);
-            }
-        });
+        const newToken = new Token({ token_address: contract, date_added: todayString });
+        await Token.create(newToken);
+
+        await Holder.createMany(holders);
 
         res.json(holders);
-    });
+    } catch (e) {
+        console.error(e);
+    }
 };
 
 const getHoldersGraph = async (req, res) => {
