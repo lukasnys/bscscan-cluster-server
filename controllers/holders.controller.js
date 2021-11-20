@@ -16,6 +16,14 @@ const getHolders = async (req, res) => {
     Token.findByAddress(contract, async (err, token) => {
         if (err) {
             const holders = await scrapeHolders(contract);
+
+            const holdersWithContract = holders.map(h => Holder({ token_address: contract, ...h }));
+            Holder.createMany(holdersWithContract, (err, res) => {
+                if (err) {
+                    res.json(holders);
+                }
+            });
+
             res.json(holders);
         }
 
