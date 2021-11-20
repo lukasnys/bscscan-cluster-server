@@ -5,8 +5,7 @@ const {
     API_ACTION,
     API_ACTION_TXLIST,
     API_ADDRESS,
-    MORALIS_API_TRANSACTION,
-} = require("./constants");
+} = require("./config/config");
 const axios = require("axios");
 
 function getURL(contract) {
@@ -79,7 +78,7 @@ function getLinksHelper(transactions, holdersMap) {
     return getUniqueLinks(links);
 }
 
-export async function getLinks(contract, holders) {
+async function getLinks(contract, holders) {
     let transactions = await getTransactionsJson(contract);
 
     const holdersMap = getHoldersMap(holders);
@@ -96,3 +95,5 @@ export async function getLinks(contract, holders) {
         { source: 60, target: 80 },
     ];
 }
+
+module.exports = getLinks;

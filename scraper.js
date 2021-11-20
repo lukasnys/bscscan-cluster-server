@@ -79,7 +79,7 @@ async function getHolders(frame) {
     return holders;
 }
 
-export async function scrapeHolders(contract) {
+async function scrapeHolders(contract) {
     const browser = await puppeteer.launch();
     const page = await browser.newPage();
     await page.goto(BASE_URL + TOKEN + contract + HOLDERS_TAB);
@@ -97,3 +97,5 @@ export async function scrapeHolders(contract) {
 
     return holders;
 }
+
+module.exports = scrapeHolders;
