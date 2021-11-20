@@ -1,6 +1,7 @@
 const puppeteer = require("puppeteer");
 const cheerio = require("cheerio");
 const { BASE_URL, TOKEN, HOLDERS_TAB } = require("../config/config");
+const Holder = require("../models/holder.model");
 
 const CC = "0x10e24a15bb2b49f6211401af82f0f3ebed05bf71";
 
@@ -10,18 +11,10 @@ function getHoldersCurrentPage($) {
     let quantities = [];
     let percentages = [];
 
-    $("table > tbody > tr > td:nth-child(1)").each((i, element) =>
-        ids.push($(element).text())
-    );
-    $("table > tbody > tr > td:nth-child(2)").map((i, element) =>
-        contracts.push($(element).text())
-    );
-    $("table > tbody > tr > td:nth-child(3)").map((i, element) =>
-        quantities.push($(element).text())
-    );
-    $("table > tbody > tr > td:nth-child(4)").map((i, element) =>
-        percentages.push($(element).text())
-    );
+    $("table > tbody > tr > td:nth-child(1)").each((i, element) => ids.push($(element).text()));
+    $("table > tbody > tr > td:nth-child(2)").map((i, element) => contracts.push($(element).text()));
+    $("table > tbody > tr > td:nth-child(3)").map((i, element) => quantities.push($(element).text()));
+    $("table > tbody > tr > td:nth-child(4)").map((i, element) => percentages.push($(element).text()));
 
     ids = ids.map(n => parseFloat(n));
     contracts = contracts.map(c => c.trim());
@@ -32,7 +25,7 @@ function getHoldersCurrentPage($) {
     for (let i = 0; i < ids.length; i++) {
         holders.push({
             id: ids[i],
-            contract: contracts[i],
+            holder_address: contracts[i],
             quantity: quantities[i],
             percentage: percentages[i],
         });
@@ -42,13 +35,9 @@ function getHoldersCurrentPage($) {
 }
 
 async function clickNext(frame) {
-    await frame.waitForSelector(
-        '#maintable nav > ul > li > a.page-link[aria-label="Next"]'
-    );
+    await frame.waitForSelector('#maintable nav > ul > li > a.page-link[aria-label="Next"]');
     await frame.waitForTimeout(500);
-    await frame.click(
-        '#maintable nav > ul > li > a.page-link[aria-label="Next"]'
-    );
+    await frame.click('#maintable nav > ul > li > a.page-link[aria-label="Next"]');
     await frame.waitForTimeout(500);
     return true;
 }
@@ -91,7 +80,8 @@ async function scrapeHolders(contract) {
     await frame.waitForSelector("body");
     await frame.waitForSelector("table");
 
-    const holders = await getHolders(frame);
+    let holders = await getHolders(frame);
+    holders = holders.map(h => new Holder({ token_address: contract, ...h }));
 
     await browser.close();
 
