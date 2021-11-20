@@ -22,4 +22,4 @@ CREATE TABLE IF NOT EXISTS link (
     FOREIGN KEY (token_address) REFERENCES token(token_address)
 );
 
-GRANT SELECT, UPDATE, INSERT, DELETE ON bscscan_cluster.* TO 'lukas'@'localhost'
+GRANT SELECT, UPDATE, INSERT, DELETE ON bscscan_cluster.* TO 'bscscan_cluster'@'localhost'
