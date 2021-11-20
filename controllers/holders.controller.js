@@ -1,3 +1,6 @@
+const scrapeHolders = require("./util/scraper");
+const getLinks = require("./util/bscscan-api");
+
 const getHolders = async (req, res) => {
     const contract = req.params.contract;
 
