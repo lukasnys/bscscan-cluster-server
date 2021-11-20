@@ -1,7 +1,7 @@
 const express = require("express");
 const cors = require("cors");
 
-const { PORT } = require("./constants");
+const { PORT } = require("./config/config");
 const { scrapeHolders } = require("./scraper");
 const { getLinks } = require("./bscscan-api");
 
