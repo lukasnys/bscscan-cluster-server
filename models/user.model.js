@@ -12,16 +12,16 @@ const User = function (user) {
 
 User.create = newUser => {
     return new Promise((resolve, reject) => {
-        sql.query("INSERT INTO USER SET ?", newUser, (err, res) => {
+        sql.query("INSERT INTO user SET ?", newUser, (err, res) => {
             if (err) return reject(err);
-            return resolve();
+            return resolve(newUser);
         });
     });
 };
 
 User.findByid = userid => {
     return new Promise((resolve, reject) => {
-        sql.query("SELECT * FROM USER WHERE userid = ?", userid, (err, res) => {
+        sql.query("SELECT * FROM user WHERE userid = ?", userid, (err, res) => {
             if (err) return reject(err);
             if (res.length == 0) return resolve();
             return resolve(res[0]);
@@ -31,7 +31,17 @@ User.findByid = userid => {
 
 User.findByUsername = name => {
     return new Promise((resolve, reject) => {
-        sql.query("SELECT * FROM USER WHERE username = ?", name, (err, res) => {
+        sql.query("SELECT * FROM user WHERE username = ?", name, (err, res) => {
+            if (err) return reject(err);
+            if (res.length == 0) return resolve();
+            return resolve(res[0]);
+        });
+    });
+};
+
+User.findByEmail = email => {
+    return new Promise((resolve, reject) => {
+        sql.query("SELECT * FROM user WHERE email = ?", email, (err, res) => {
             if (err) return reject(err);
             if (res.length == 0) return resolve();
             return resolve(res[0]);
