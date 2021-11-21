@@ -5,7 +5,9 @@ const cors = require("cors");
 const jwt = require("jsonwebtoken");
 const bcrypt = require("bcrypt");
 const bodyParser = require("body-parser");
+const cookieParser = require("cookie-parser");
 const { v4: uuidv4 } = require("uuid");
+const dayjs = require("dayjs");
 
 const User = require("./models/user.model");
 const RefreshToken = require("./models/refreshToken.model");
@@ -14,6 +16,7 @@ const app = express();
 
 const urlencodedParser = bodyParser.urlencoded({ extended: false });
 app.use(bodyParser.json());
+app.use(cookieParser());
 
 app.use(cors());
 
@@ -33,9 +36,7 @@ const getTodayString = () => {
 
 app.post("/token", async (req, res) => {
     try {
-        const refreshToken = req.body.token;
-
-        if (!refreshToken) return res.sendStatus(400);
+        if (!req.cookies || req.cookies.refresh_token) return res.sendStatus(403);
 
         const token = await RefreshToken.useToken(refreshToken);
 
@@ -46,6 +47,12 @@ app.post("/token", async (req, res) => {
             const newRefreshToken = generateRefreshToken({ userid: user.userid, username: user.username, email: user.email });
 
             await RefreshToken.create(new RefreshToken({ userid: user.userid, token: newRefreshToken }));
+
+            res.cookie("refresh_token", JSON.stringify(newRefreshToken), {
+                secure: process.env.NODE_ENV !== "development",
+                httpOnly: true,
+                expires: dayjs().add(7, "days").toDate(),
+            });
 
             return res.json({ accessToken: accessToken, refreshToken: newRefreshToken });
         });
@@ -83,12 +90,20 @@ app.post("/register", async (req, res) => {
         const newUser = new User({ userid: userid, username: username, email: email.toLowerCase(), password: hashedPassword, date_created: getTodayString() });
         const user = await User.create(newUser);
 
-        const accessToken = generateAccessToken({ userid: user.userid, email: user.email, username: user.username });
-        const refreshToken = generateRefreshToken({ userid: user.userid, email: user.email, username: user.username });
+        const resUser = { userid: user.userid, email: user.email, username: user.username };
+
+        const accessToken = generateAccessToken(resUser);
+        const refreshToken = generateRefreshToken(resUser);
 
         await RefreshToken.create(new RefreshToken({ userid: user.userid, token: refreshToken }));
 
-        return res.json({ accessToken, refreshToken });
+        res.cookie("refresh_token", JSON.stringify(newRefreshToken), {
+            secure: process.env.NODE_ENV !== "development",
+            httpOnly: true,
+            expires: dayjs().add(7, "days").toDate(),
+        });
+
+        return res.json({ user: resUser, accessToken });
     } catch (err) {
         console.error(err);
         res.sendStatus(500);
@@ -104,12 +119,20 @@ app.post("/login", async (req, res) => {
         const user = await User.findByUsername(username);
 
         if (user && (await bcrypt.compare(password, user.password))) {
-            const accessToken = generateAccessToken({ userid: user.userid, email: user.email, username: user.username });
-            const refreshToken = jwt.sign({ userid: user.userid, email: user.email, username: user.username }, process.env.REFRESH_TOKEN_SECRET);
+            const resUser = { userid: user.userid, email: user.email, username: user.username };
+
+            const accessToken = generateAccessToken(resUser);
+            const refreshToken = generateRefreshToken(resUser);
 
             await RefreshToken.create(new RefreshToken({ userid: user.userid, token: refreshToken }));
 
-            return res.json({ accessToken, refreshToken });
+            res.cookie("refresh_token", JSON.stringify(refreshToken), {
+                secure: process.env.NODE_ENV !== "development",
+                httpOnly: true,
+                expires: dayjs().add(7, "days").toDate(),
+            });
+
+            return res.json({ user: resUser, accessToken });
         }
 
         return res.sendStatus(401);
