@@ -18,7 +18,7 @@ app.use(bodyParser.json());
 app.use(cors());
 
 const generateAccessToken = user => {
-    return jwt.sign(user, process.env.ACCESS_TOKEN_SECRET, { expiresIn: "15s" });
+    return jwt.sign(user, process.env.ACCESS_TOKEN_SECRET, { expiresIn: "10m" });
 };
 
 const generateRefreshToken = user => {
@@ -49,8 +49,6 @@ app.post("/token", async (req, res) => {
 
             return res.json({ accessToken: accessToken, refreshToken: newRefreshToken });
         });
-
-        res.sendStatus(403);
     } catch (err) {
         console.error(err);
         res.sendStatus(500);
