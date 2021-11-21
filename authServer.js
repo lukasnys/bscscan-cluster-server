@@ -18,7 +18,13 @@ const urlencodedParser = bodyParser.urlencoded({ extended: false });
 app.use(bodyParser.json());
 app.use(cookieParser());
 
-app.use(cors());
+app.use(
+    cors({
+        origin: "http://localhost:3000",
+        methods: ["POST", "GET"],
+        credentials: true,
+    })
+);
 
 const generateAccessToken = user => {
     return jwt.sign(user, process.env.ACCESS_TOKEN_SECRET, { expiresIn: "10m" });
@@ -36,7 +42,9 @@ const getTodayString = () => {
 
 app.post("/token", async (req, res) => {
     try {
-        if (!req.cookies || req.cookies.refresh_token) return res.sendStatus(403);
+        if (!req.cookies || !req.cookies.refresh_token) return res.sendStatus(403);
+
+        const refreshToken = req.cookies.refresh_token;
 
         const token = await RefreshToken.useToken(refreshToken);
 
@@ -49,7 +57,7 @@ app.post("/token", async (req, res) => {
 
             await RefreshToken.create(new RefreshToken({ userid: user.userid, token: newRefreshToken }));
 
-            res.cookie("refresh_token", JSON.stringify(newRefreshToken), {
+            res.cookie("refresh_token", newRefreshToken, {
                 secure: process.env.NODE_ENV !== "development",
                 httpOnly: true,
                 expires: dayjs().add(7, "days").toDate(),
@@ -98,7 +106,7 @@ app.post("/register", async (req, res) => {
 
         await RefreshToken.create(new RefreshToken({ userid: user.userid, token: refreshToken }));
 
-        res.cookie("refresh_token", JSON.stringify(newRefreshToken), {
+        res.cookie("refresh_token", newRefreshToken, {
             secure: process.env.NODE_ENV !== "development",
             httpOnly: true,
             expires: dayjs().add(7, "days").toDate(),
@@ -127,7 +135,7 @@ app.post("/login", async (req, res) => {
 
             await RefreshToken.create(new RefreshToken({ userid: user.userid, token: refreshToken }));
 
-            res.cookie("refresh_token", JSON.stringify(refreshToken), {
+            res.cookie("refresh_token", refreshToken, {
                 secure: process.env.NODE_ENV !== "development",
                 httpOnly: true,
                 expires: dayjs().add(7, "days").toDate(),
