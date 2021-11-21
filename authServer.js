@@ -20,13 +20,18 @@ const generateAccessToken = user => {
     return jwt.sign(user, process.env.ACCESS_TOKEN_SECRET, { expiresIn: "1800s" });
 };
 
+const getTodayString = () => {
+    const today = new Date();
+    const todayString = `${today.getFullYear()}-${today.getMonth() + 1}-${today.getDate()}`;
+    return todayString;
+};
+
 app.get("/", (req, res) => {
     res.send("Hello world");
 });
 
 app.post("/register", async (req, res) => {
     try {
-        console.log(req.body);
         const { username, email, password } = req.body;
 
         if (!username || !email || !password) {
@@ -50,7 +55,8 @@ app.post("/register", async (req, res) => {
 
         const userid = uuidv4();
 
-        const user = new User({ userid: userid, username: username, email: email.toLowerCase(), password: hashedPassword });
+        const newUser = new User({ userid: userid, username: username, email: email.toLowerCase(), password: hashedPassword, date_created: getTodayString() });
+        const user = await User.create(newUser);
 
         const token = generateAccessToken({ userid: user.userid, email: user.email, username: user.username });
 
@@ -70,13 +76,14 @@ app.post("/login", async (req, res) => {
         const user = await User.findByUsername(username);
 
         if (user && (await bcrypt.compare(password, user.password))) {
-            const token = jwt.sign({ userid: user.userid, email: user.email, username: user.username });
+            const token = generateAccessToken({ userid: user.userid, email: user.email, username: user.username });
 
             return res.status(200).json(token);
         }
 
-        res.sendStatus(400);
+        res.sendStatus(401);
     } catch (err) {
+        console.error(err);
         res.sendStatus(500);
     }
 });
