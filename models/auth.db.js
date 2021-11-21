@@ -1,3 +1,4 @@
+require("dotenv").config();
 const mysql = require("mysql");
 
 const { AUTH_DB_HOST, AUTH_DB_USER, AUTH_DB_PASSWORD, AUTH_DB_DB } = process.env;
