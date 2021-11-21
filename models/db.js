@@ -1,11 +1,12 @@
 const mysql = require("mysql");
-const DBCONFIG = require("../config/db.config");
+
+const { DB_HOST, DB_USER, DB_PASSWORD, DB_DB } = process.env;
 
 const connection = mysql.createConnection({
-    host: DBCONFIG.HOST,
-    user: DBCONFIG.USER,
-    password: DBCONFIG.PASSWORD,
-    database: DBCONFIG.DB,
+    host: DB_HOST,
+    user: DB_USER,
+    password: DB_PASSWORD,
+    database: DB_DB,
 });
 
 connection.connect(error => {
