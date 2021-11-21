@@ -88,6 +88,6 @@ app.post("/login", async (req, res) => {
     }
 });
 
-app.listen(process.env.AUTH_SERVER_PORT || 4000, () => {
-    console.log(`Example app listening at http://localhost:${process.env.AUTH_SERVER_PORT || 4000}`);
+app.listen(process.env.AUTH_SERVER_PORT || 5555, () => {
+    console.log(`Example app listening at http://localhost:${process.env.AUTH_SERVER_PORT || 5555}`);
 });
