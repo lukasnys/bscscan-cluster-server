@@ -14,4 +14,5 @@ CREATE TABLE IF NOT EXISTS refresh_token (
     FOREIGN KEY (userid) REFERENCES user(userid)
 );
 
-GRANT SELECT, UPDATE, INSERT ON bscscan_cluster_auth.* TO 'bscscan_cluster_auth'@'localhost'
+GRANT SELECT, UPDATE, INSERT ON bscscan_cluster_auth.* TO 'bscscan_cluster_auth'@'localhost';
+GRANT DELETE ON bscscan_cluster_auth.refresh_token TO 'bscscan_cluster_auth'@'localhost';
