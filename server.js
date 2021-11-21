@@ -3,8 +3,6 @@ require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
 const jwt = require("jsonwebtoken");
-
-const { PORT } = require("./config/config");
 const { getHolders, getHoldersGraph } = require("./controllers/holders.controller");
 
 const app = express();
@@ -29,6 +27,6 @@ app.get("/holders/:contract", verifyToken, getHolders);
 
 app.get("/holders/graph/:contract", verifyToken, getHoldersGraph);
 
-app.listen(PORT, () => {
-    console.log(`Example app listening at http://localhost:${PORT}`);
+app.listen(process.env.SERVER_PORT || 4444, () => {
+    console.log(`Example app listening at http://localhost:${process.env.SERVER_PORT || 4444}`);
 });
