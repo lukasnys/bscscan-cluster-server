@@ -12,7 +12,9 @@ const User = function (user) {
 
 User.create = newUser => {
     return new Promise((resolve, reject) => {
-        sql.query("INSERT INTO user SET ?", newUser, (err, res) => {
+        const sqlQuery = "INSERT INTO user (userid, username, email, password, date_created) VALUES (UUID_TO_BIN(?, true), ?, ?, ?, ?)";
+
+        sql.query(sqlQuery, [newUser.userid, newUser.username, newUser.email, newUser.password, newUser.date_created], (err, res) => {
             if (err) return reject(err);
             return resolve(newUser);
         });
@@ -21,7 +23,7 @@ User.create = newUser => {
 
 User.findByid = userid => {
     return new Promise((resolve, reject) => {
-        sql.query("SELECT * FROM user WHERE userid = ?", userid, (err, res) => {
+        sql.query("SELECT BIN_TO_UUID(userid, true) AS userid, username, email, password, date_created FROM user WHERE userid = ?", userid, (err, res) => {
             if (err) return reject(err);
             if (res.length == 0) return resolve();
             return resolve(res[0]);
@@ -31,7 +33,7 @@ User.findByid = userid => {
 
 User.findByUsername = name => {
     return new Promise((resolve, reject) => {
-        sql.query("SELECT * FROM user WHERE username = ?", name, (err, res) => {
+        sql.query("SELECT BIN_TO_UUID(userid, true) AS userid, username, email, password, date_created FROM user WHERE username = ?", name, (err, res) => {
             if (err) return reject(err);
             if (res.length == 0) return resolve();
             return resolve(res[0]);
@@ -41,7 +43,7 @@ User.findByUsername = name => {
 
 User.findByEmail = email => {
     return new Promise((resolve, reject) => {
-        sql.query("SELECT * FROM user WHERE email = ?", email, (err, res) => {
+        sql.query("SELECT BIN_TO_UUID(userid, true) AS userid, username, email, password, date_created FROM user WHERE email = ?", email, (err, res) => {
             if (err) return reject(err);
             if (res.length == 0) return resolve();
             return resolve(res[0]);
