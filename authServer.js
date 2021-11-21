@@ -39,7 +39,7 @@ app.post("/token", async (req, res) => {
 
         const token = await RefreshToken.useToken(refreshToken);
 
-        jwt.verify(token, process.env.REFRESH_TOKEN_SECRET, (err, user) => {
+        jwt.verify(token, process.env.REFRESH_TOKEN_SECRET, async (err, user) => {
             if (err) return res.sendStatus(403);
 
             const accessToken = generateAccessToken({ userid: user.userid, username: user.username, email: user.email });
