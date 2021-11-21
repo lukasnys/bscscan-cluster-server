@@ -43,8 +43,9 @@ app.post("/token", async (req, res) => {
         jwt.verify(token, process.env.REFRESH_TOKEN_SECRET, async (err, user) => {
             if (err) return res.sendStatus(403);
 
-            const accessToken = generateAccessToken({ userid: user.userid, username: user.username, email: user.email });
-            const newRefreshToken = generateRefreshToken({ userid: user.userid, username: user.username, email: user.email });
+            const resUser = { userid: user.userid, username: user.username, email: user.email };
+            const accessToken = generateAccessToken(resUser);
+            const newRefreshToken = generateRefreshToken(resUser);
 
             await RefreshToken.create(new RefreshToken({ userid: user.userid, token: newRefreshToken }));
 
@@ -54,7 +55,7 @@ app.post("/token", async (req, res) => {
                 expires: dayjs().add(7, "days").toDate(),
             });
 
-            return res.json({ accessToken: accessToken, refreshToken: newRefreshToken });
+            return res.json({ user: resUser, accessToken });
         });
     } catch (err) {
         console.error(err);
