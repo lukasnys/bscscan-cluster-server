@@ -99,12 +99,9 @@ const getHoldersGraph = async (req, res) => {
 
         await createNewData(contract, holders, links);
 
-        const holdersVM = holders.map(h => new HolderVM(h));
-        const linksVM = links.map(l => new LinkVM(l));
-
-        res.json({ holders: holdersVM, links: linksVM });
+        res.json({ holders: holders, links: links });
     } catch (e) {
-        res.status(500);
+        res.sendStatus(500);
         console.error(e);
     }
 };

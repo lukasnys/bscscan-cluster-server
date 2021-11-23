@@ -59,14 +59,14 @@ function getLinksHelper(transactions, holdersMap) {
 }
 
 async function getLinks(contract, holders) {
-    let transactions = await getTransactionsJson(contract);
+    // let transactions = await getTransactionsJson(contract);
 
-    const holdersMap = getHoldersMap(holders);
+    // const holdersMap = getHoldersMap(holders);
 
-    let links = getLinksHelper(transactions, holdersMap);
-    links = getUniqueLinks(links);
+    // let links = getLinksHelper(transactions, holdersMap);
+    // links = getUniqueLinks(links);
 
-    links = [
+    let links = [
         { source: 2, target: 5 },
         { source: 2, target: 20 },
         { source: 2, target: 7 },
