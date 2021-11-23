@@ -37,7 +37,6 @@ const deleteCurrentData = async contract => {
 const createNewData = async (contract, holders, links) => {
     const newToken = new Token({ token_address: contract, date_added: getTodayString() });
     await Token.create(newToken);
-
     await Holder.createMany(holders);
     await Link.createMany(links);
     return true;
@@ -53,7 +52,10 @@ const getHolders = async (req, res) => {
             if (isWithinWeek(token.date_added)) {
                 // Token is in database and less than 1 week old
                 const holders = await Holder.findAllByToken(contract);
-                res.json(holders);
+
+                const holdersVM = holders.map(h => new HolderVM(h));
+
+                res.json(holdersVM);
                 return;
             }
 
@@ -70,7 +72,7 @@ const getHolders = async (req, res) => {
 
         res.json(holdersVM);
     } catch (e) {
-        res.status(500);
+        res.sendStatus(500);
         console.error(e);
     }
 };
