@@ -36,9 +36,9 @@ function getHoldersCurrentPage($) {
 
 async function clickNext(frame) {
     await frame.waitForSelector('#maintable nav > ul > li > a.page-link[aria-label="Next"]');
-    await frame.waitForTimeout(500);
+    await frame.waitForTimeout(1000);
     await frame.click('#maintable nav > ul > li > a.page-link[aria-label="Next"]');
-    await frame.waitForTimeout(500);
+    await frame.waitForTimeout(1000);
     return true;
 }
 
