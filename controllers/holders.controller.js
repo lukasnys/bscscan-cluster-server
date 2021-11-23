@@ -86,7 +86,11 @@ const getHoldersGraph = async (req, res) => {
                 // Token is in database and less than 1 week old
                 const holders = await Holder.findAllByToken(contract);
                 const links = await Link.findAllByToken(contract);
-                res.json({ holders: holders, links: links });
+
+                const holdersVM = holders.map(h => new HolderVM(h));
+                const linksVM = links.map(l => new LinkVM(l));
+
+                res.json({ holders: holdersVM, links: linksVM });
                 return;
             }
 
@@ -99,7 +103,10 @@ const getHoldersGraph = async (req, res) => {
 
         await createNewData(contract, holders, links);
 
-        res.json({ holders: holders, links: links });
+        const holdersVM = holders.map(h => new HolderVM(h));
+        const linksVM = links.map(l => new LinkVM(l));
+
+        res.json({ holders: holdersVM, links: linksVM });
     } catch (e) {
         res.sendStatus(500);
         console.error(e);
