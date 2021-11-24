@@ -1,5 +1,24 @@
+const jwt = require("jsonwebtoken");
+const dayjs = require("dayjs");
+const bcrypt = require("bcrypt");
+const { v4: uuidv4 } = require("uuid");
+
 const RefreshToken = require("../models/refreshToken.model");
 const User = require("../models/user.model");
+
+const generateAccessToken = user => {
+    return jwt.sign(user, process.env.ACCESS_TOKEN_SECRET, { expiresIn: "10m" });
+};
+
+const generateRefreshToken = user => {
+    return jwt.sign(user, process.env.REFRESH_TOKEN_SECRET, { expiresIn: "7d" });
+};
+
+const getTodayString = () => {
+    const today = new Date();
+    const todayString = `${today.getFullYear()}-${today.getMonth() + 1}-${today.getDate()}`;
+    return todayString;
+};
 
 const refreshToken = async (req, res) => {
     try {
@@ -32,25 +51,44 @@ const refreshToken = async (req, res) => {
     }
 };
 
+const registerInputValidation = (res, username, email, password) => {
+    if (!username || !email || !password) {
+        res.sendStatus(400);
+        return false;
+    }
+
+    const emailRegex = new RegExp(
+        "[a-z0-9!#$%&'*+/=?^_`{|}~-]+(?:.[a-z0-9!#$%&'*+/=?^_`{|}~-]+)*@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?.)+[a-z0-9](?:[a-z0-9-]*[a-z0-9])?"
+    );
+    if (!emailRegex.test(email)) {
+        res.sendStatus(400);
+    }
+
+    return true;
+};
+
+const userExists = async (res, email, username) => {
+    const existingUserByEmail = await User.findByEmail(email);
+    if (existingUserByEmail) {
+        res.status(409);
+        return true;
+    }
+
+    const existingUserByUsername = await User.findByUsername(username);
+    if (existingUserByUsername) {
+        res.sendStatus(409);
+        return true;
+    }
+
+    return false;
+};
+
 const register = async (req, res) => {
     try {
         const { username, email, password } = req.body;
 
-        if (!username || !email || !password) {
-            return res.sendStatus(400);
-        }
-
-        const emailRegex = new RegExp(
-            "[a-z0-9!#$%&'*+/=?^_`{|}~-]+(?:.[a-z0-9!#$%&'*+/=?^_`{|}~-]+)*@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?.)+[a-z0-9](?:[a-z0-9-]*[a-z0-9])?"
-        );
-
-        if (!emailRegex.test(email)) return res.sendStatus(400);
-
-        // Check existing user
-        const existingUserByEmail = await User.findByEmail(email);
-        if (existingUserByEmail) return res.sendStatus(409);
-        const existingUserByUsername = await User.findByUsername(username);
-        if (existingUserByUsername) return res.sendStatus(409);
+        if (!registerInputValidation(res, username, email, password)) return;
+        if (await userExists(res, email, username)) return;
 
         const salt = await bcrypt.genSalt(10);
         const hashedPassword = await bcrypt.hash(password, salt);
@@ -67,7 +105,7 @@ const register = async (req, res) => {
 
         await RefreshToken.create(new RefreshToken({ userid: user.userid, token: refreshToken }));
 
-        res.cookie("refresh_token", newRefreshToken, {
+        res.cookie("refresh_token", refreshToken, {
             secure: process.env.NODE_ENV !== "development",
             httpOnly: true,
             expires: dayjs().add(7, "days").toDate(),
