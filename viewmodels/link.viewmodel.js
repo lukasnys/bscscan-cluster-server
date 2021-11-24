@@ -3,4 +3,4 @@ const LinkVM = function (link) {
     this.target = link.target;
 };
 
-export default LinkVM;
+module.exports = LinkVM;
