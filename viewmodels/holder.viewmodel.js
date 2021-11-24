@@ -5,4 +5,4 @@ const HolderVM = function (holder) {
     this.holder_address = holder.holder_address;
 };
 
-export default HolderVM;
+module.exports = HolderVM;
