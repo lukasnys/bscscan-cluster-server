@@ -34,14 +34,13 @@ const deleteCurrentData = async contract => {
     return true;
 };
 
-const createNewData = async (contract, holders, links) => {
-    const newToken = new Token({ token_address: contract, date_added: getTodayString() });
-    await Token.create(newToken);
+const createNewGraph = async (holders, links) => {
     await Holder.createMany(holders);
     await Link.createMany(links);
     return true;
 };
 
+// TODO: check input contract exists
 const getHolders = async (req, res) => {
     try {
         const contract = req.params.contract;
@@ -53,6 +52,11 @@ const getHolders = async (req, res) => {
                 // Token is in database and less than 1 week old
                 const holders = await Holder.findAllByToken(contract);
 
+                // If token exists but no holders, the scraper should be busy so return empty array
+                if (holders.length === 0) {
+                    res.json({});
+                }
+
                 const holdersVM = holders.map(h => new HolderVM(h));
 
                 res.json(holdersVM);
@@ -60,13 +64,16 @@ const getHolders = async (req, res) => {
             }
 
             await deleteCurrentData(contract);
+        } else {
+            const newToken = new Token({ token_address: contract, date_added: getTodayString() });
+            await Token.create(newToken);
         }
 
         // We have to scrape holders and save them in database
         const holders = await scrapeHolders(contract);
         const links = await getLinks(contract, holders);
 
-        await createNewData(contract, holders, links);
+        await createNewGraph(holders, links);
 
         const holdersVM = holders.map(h => new HolderVM(h));
 
@@ -83,27 +90,36 @@ const getHoldersGraph = async (req, res) => {
 
         const token = await Token.findByAddress(contract);
 
-        // if (token) {
-        //     if (isWithinWeek(token.date_added)) {
-        //         // Token is in database and less than 1 week old
-        //         const holders = await Holder.findAllByToken(contract);
-        //         const links = await Link.findAllByToken(contract);
+        if (token) {
+            if (isWithinWeek(token.date_added)) {
+                // Token is in database and less than 1 week old
+                const holders = await Holder.findAllByToken(contract);
+                const links = await Link.findAllByToken(contract);
 
-        //         const holdersVM = holders.map(h => new HolderVM(h));
-        //         const linksVM = links.map(l => new LinkVM(l));
+                // If token exists but no holders, the scraper should be busy so return empty array
+                if (holders.length === 0) {
+                    res.json({});
+                    return;
+                }
 
-        //         res.json({ holders: holdersVM, links: linksVM });
-        //         return;
-        //     }
+                const holdersVM = holders.map(h => new HolderVM(h));
+                const linksVM = links.map(l => new LinkVM(l));
 
-        //     await deleteCurrentData(contract);
-        // }
+                res.json({ holders: holdersVM, links: linksVM });
+                return;
+            }
+
+            await deleteCurrentData(contract);
+        } else {
+            const newToken = new Token({ token_address: contract, date_added: getTodayString() });
+            await Token.create(newToken);
+        }
 
         // We have to scrape holders and save them in database
         const holders = await scrapeHolders(contract);
         const links = await getLinks(contract, holders);
 
-        // await createNewData(contract, holders, links);
+        await createNewGraph(holders, links);
 
         const holdersVM = holders.map(h => new HolderVM(h));
         const linksVM = links.map(l => new LinkVM(l));
