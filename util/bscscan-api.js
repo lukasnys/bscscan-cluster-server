@@ -33,7 +33,8 @@ function getHoldersMap(holders) {
 }
 
 function getUniqueLinks(links) {
-    return links.filter((link, index, self) => index === self.findIndex(t => t.source === link.source && t.target === link.target));
+    const filteredLinks = links.filter((link, index, self) => index === self.findIndex(t => t.source === link.source && t.target === link.target));
+    return filteredLinks.filter(l => l.source !== l.target);
 }
 
 function getLinksHelper(transactions, holdersMap) {
