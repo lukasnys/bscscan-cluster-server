@@ -1,28 +1,32 @@
-const { API_BASE_URL, API_MODULE, API_MODULE_ACCOUNT, API_ACTION, API_ACTION_TXLIST, API_ADDRESS } = require("../config/config");
+const { MORALIS_API_TOKEN, MORALIS_HOLDER_TRANSACTION_URL } = require("../config/config");
 const axios = require("axios");
 const Link = require("../models/link.model");
 
-function getURL(contract) {
-    return API_BASE_URL + API_MODULE + API_MODULE_ACCOUNT + API_ACTION + API_ACTION_TXLIST + API_ADDRESS + contract;
-}
+async function getTransactions(holders) {
+    // Filter out the non addresses (which we can leave out later)
+    const holdersFiltered = holders.filter(h => h.holder_address[0] === "0" && h.holder_address[1] === "x");
 
-async function getTransactionsJson(contract) {
-    const URL = getURL(contract);
+    const requestUrls = holdersFiltered.map(h => MORALIS_HOLDER_TRANSACTION_URL.replace(":holder", h.holder_address));
 
-    const response = await axios.get(URL);
+    const requests = requestUrls.map(url =>
+        axios.get(url, {
+            headers: {
+                "X-API-Key": MORALIS_API_TOKEN,
+            },
+        })
+    );
 
-    if (response.data.status != 1) {
-        throw new Error("An error occured: " + response.data.message);
-    }
-
-    return response.data.result;
+    return axios.all(requests).then(data => {
+        const transactionArrays = data.map(res => res.data.result);
+        return transactionArrays.flat();
+    });
 }
 
 function getHoldersMap(holders) {
     const map = new Map();
 
     for (const holder of holders) {
-        map.set(holder.contract, holder.id);
+        map.set(holder.holder_address, holder.id);
     }
 
     return map;
@@ -36,8 +40,8 @@ function getLinksHelper(transactions, holdersMap) {
     const links = [];
 
     for (const t of transactions) {
-        const fromAddress = t.from;
-        const toAddress = t.to;
+        const fromAddress = t.from_address;
+        const toAddress = t.to_address;
 
         if (holdersMap.has(fromAddress) && holdersMap.has(toAddress)) {
             let fromId = holdersMap.get(fromAddress);
@@ -59,22 +63,11 @@ function getLinksHelper(transactions, holdersMap) {
 }
 
 async function getLinks(contract, holders) {
-    // let transactions = await getTransactionsJson(contract);
+    const transactions = await getTransactions(holders);
+    const holdersMap = getHoldersMap(holders);
 
-    // const holdersMap = getHoldersMap(holders);
-
-    // let links = getLinksHelper(transactions, holdersMap);
-    // links = getUniqueLinks(links);
-
-    let links = [
-        { source: 2, target: 5 },
-        { source: 2, target: 20 },
-        { source: 2, target: 7 },
-        { source: 2, target: 9 },
-        { source: 2, target: 4 },
-        { source: 50, target: 70 },
-        { source: 60, target: 80 },
-    ];
+    let links = getLinksHelper(transactions, holdersMap);
+    links = getUniqueLinks(links);
 
     links = links.map(l => new Link({ token_address: contract, ...l }));
 
