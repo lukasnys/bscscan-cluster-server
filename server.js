@@ -3,6 +3,7 @@ require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
 const jwt = require("jsonwebtoken");
+const { getTransactions } = require("./util/bscscan-api");
 const { getHolders, getHoldersGraph } = require("./controllers/holders.controller");
 
 const app = express();
