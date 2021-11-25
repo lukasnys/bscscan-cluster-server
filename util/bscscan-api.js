@@ -1,4 +1,6 @@
-const { MORALIS_API_TOKEN, MORALIS_HOLDER_TRANSACTION_URL } = require("../config/config");
+require("dotenv").config();
+
+const { MORALIS_HOLDER_TRANSACTION_URL } = require("../config/config");
 const axios = require("axios");
 const Link = require("../models/link.model");
 
@@ -11,7 +13,7 @@ async function getTransactions(holders) {
     const requests = requestUrls.map(url =>
         axios.get(url, {
             headers: {
-                "X-API-Key": MORALIS_API_TOKEN,
+                "X-API-Key": process.env.MORALIS_API_TOKEN,
             },
         })
     );
