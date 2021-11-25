@@ -6,7 +6,12 @@ const jwt = require("jsonwebtoken");
 const { getHolders, getHoldersGraph } = require("./controllers/holders.controller");
 
 const app = express();
-app.use(cors());
+app.use(
+    cors({
+        origin: process.env.ORIGIN,
+        methods: ["GET"],
+    })
+);
 
 const verifyToken = (req, res, next) => {
     const authorizationHeader = req.headers["authorization"];
