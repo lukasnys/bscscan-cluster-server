@@ -3,6 +3,8 @@ require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
 const jwt = require("jsonwebtoken");
+const https = require("https");
+const fs = require("fs");
 const { getHolders, getHoldersGraph } = require("./controllers/holders.controller");
 
 const app = express();
@@ -32,6 +34,20 @@ app.get("/holders/:contract", verifyToken, getHolders);
 
 app.get("/holders/graph/:contract", verifyToken, getHoldersGraph);
 
-app.listen(process.env.SERVER_PORT || 4444, () => {
-    console.log(`Example app listening at http://localhost:${process.env.SERVER_PORT || 4444}`);
-});
+if (process.env.ENVIRONMENT !== "DEVELOPMENT") {
+    https
+        .createServer(
+            {
+                key: fs.readFileSync("../server-keys/auth-server.key"),
+                cert: fs.readFileSync("../server-keys/auth-server.cert"),
+            },
+            app
+        )
+        .listen(process.env.AUTH_SERVER_PORT || 4444, () => {
+            console.log("Listening on port", process.env.AUTH_SERVER_PORT || 4444);
+        });
+} else {
+    app.listen(process.env.AUTH_SERVER_PORT || 4444, () => {
+        console.log(`Example app listening at http://localhost:${process.env.AUTH_SERVER_PORT || 4444}`);
+    });
+}
