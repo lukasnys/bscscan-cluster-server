@@ -15,11 +15,17 @@ const urlencodedParser = bodyParser.urlencoded({ extended: false });
 app.use(bodyParser.json());
 app.use(cookieParser());
 
+app.use(function(req, res, next) {
+	console.log('test');
+	next();
+})
+
 app.use(
     cors({
-        origin: process.env.ORIGIN,
-        methods: ["POST", "GET"],
-        credentials: true,
+	    origin: "https://bscscan-cluster.xyz",
+        methods: ["POST", "GET", "OPTIONS"],
+        allowedHeaders: ['Content-Type', 'authorization'],
+	credentials: true,
     })
 );
 
@@ -33,12 +39,13 @@ if (process.env.ENVIRONMENT !== "DEVELOPMENT") {
     https
         .createServer(
             {
-                key: fs.readFileSync("../server-keys/auth-server.key"),
-                cert: fs.readFileSync("../server-keys/auth-server.cert"),
+                key: fs.readFileSync("../server-keys/privkey.pem", "utf-8"),
+                cert: fs.readFileSync("../server-keys/cert.pem", "utf-8"),
+		ca: fs.readFileSync("../server-keys/chain.pem", "utf-8")
             },
             app
         )
-        .listen(process.env.AUTH_SERVER_PORT || 5555, () => {
+        .listen(process.env.AUTH_SERVER_PORT || 5555, "bscscan-cluster.xyz",  () => {
             console.log("Listening on port", process.env.AUTH_SERVER_PORT || 5555);
         });
 } else {
