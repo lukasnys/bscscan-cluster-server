@@ -44,7 +44,7 @@ const getHolders = async (req, res) => {
 
                 const holdersVM = holders.map(h => new HolderVM(h));
 
-                res.json(holdersVM);
+                res.json({ token, holders: holdersVM });
                 return;
             }
 
@@ -112,7 +112,7 @@ const getHoldersGraph = async (req, res) => {
                 const holdersVM = holders.map(h => new HolderVM(h));
                 const linksVM = links.map(l => new LinkVM(l));
 
-                res.json({ holders: holdersVM, links: linksVM });
+                res.json({ token, holders: holdersVM, links: linksVM });
                 return;
             }
 
