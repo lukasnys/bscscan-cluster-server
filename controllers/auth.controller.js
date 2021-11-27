@@ -28,6 +28,8 @@ const refreshToken = async (req, res) => {
 
         const token = await RefreshToken.useToken(refreshToken);
 
+        if (!token) return res.sendStatus(403);
+
         jwt.verify(token, process.env.REFRESH_TOKEN_SECRET, async (err, user) => {
             if (err) return res.sendStatus(403);
 
@@ -37,8 +39,9 @@ const refreshToken = async (req, res) => {
 
             await RefreshToken.create(new RefreshToken({ userid: user.userid, token: newRefreshToken }));
 
+            // HTTPS only cookie
             res.cookie("refresh_token", newRefreshToken, {
-                secure: process.env.NODE_ENV !== "development",
+                secure: process.env.NODE_ENV !== "DEVELOPMENT",
                 httpOnly: true,
                 expires: dayjs().add(7, "days").toDate(),
             });
@@ -53,15 +56,15 @@ const refreshToken = async (req, res) => {
 
 const registerInputValidation = (res, username, email, password) => {
     if (!username || !email || !password) {
-        res.sendStatus(400);
         return false;
     }
 
     const emailRegex = new RegExp(
         "[a-z0-9!#$%&'*+/=?^_`{|}~-]+(?:.[a-z0-9!#$%&'*+/=?^_`{|}~-]+)*@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?.)+[a-z0-9](?:[a-z0-9-]*[a-z0-9])?"
     );
+
     if (!emailRegex.test(email)) {
-        res.sendStatus(400);
+        return false;
     }
 
     return true;
@@ -87,8 +90,9 @@ const register = async (req, res) => {
     try {
         const { username, email, password } = req.body;
 
-        if (!registerInputValidation(res, username, email, password)) return;
-        if (await userExists(res, email, username)) return;
+        if (!registerInputValidation(res, username, email, password) || (await userExists(res, email, username))) {
+            return res.sendStatus(409);
+        }
 
         const salt = await bcrypt.genSalt(10);
         const hashedPassword = await bcrypt.hash(password, salt);
@@ -126,7 +130,12 @@ const login = async (req, res) => {
 
         const user = await User.findByUsername(username);
 
-        if (user && (await bcrypt.compare(password, user.password))) {
+        if (!user) return res.sendStatus(401);
+
+        bcrypt.compare(password, user.password, (err, same) => {
+            if (err) return res.sendStatus(401);
+            if (!same) return res.sendStatus(401);
+
             const resUser = { userid: user.userid, email: user.email, username: user.username };
 
             const accessToken = generateAccessToken(resUser);
@@ -141,7 +150,7 @@ const login = async (req, res) => {
             });
 
             return res.json({ user: resUser, accessToken });
-        }
+        });
 
         return res.sendStatus(401);
     } catch (err) {
