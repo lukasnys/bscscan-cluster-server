@@ -149,7 +149,8 @@ const getHoldersGraph = async (req, res) => {
                 throw err;
             });
 
-        await createNewGraph(holders, links);
+        await Holder.createMany(holders);
+        await Link.createMany(links);
 
         const holdersVM = holders.map(h => new HolderVM(h));
         const linksVM = links.map(l => new LinkVM(l));
