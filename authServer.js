@@ -15,7 +15,7 @@ app.use(cookieParser());
 
 app.use(
     cors({
-        origin: "https://bscscan-cluster.xyz",
+        origin: process.env.ORIGIN,
         methods: ["POST", "GET", "OPTIONS"],
         allowedHeaders: ["Content-Type", "authorization"],
         credentials: true,
