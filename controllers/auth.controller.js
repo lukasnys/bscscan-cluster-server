@@ -132,27 +132,23 @@ const login = async (req, res) => {
 
         if (!user) return res.sendStatus(401);
 
-        bcrypt.compare(password, user.password, (err, same) => {
-            if (err) return res.sendStatus(401);
-            if (!same) return res.sendStatus(401);
+        const same = await bcrypt.compare(password, user.password);
+        if (!same) return res.sendStatus(401);
 
-            const resUser = { userid: user.userid, email: user.email, username: user.username };
+        const resUser = { userid: user.userid, email: user.email, username: user.username };
 
-            const accessToken = generateAccessToken(resUser);
-            const refreshToken = generateRefreshToken(resUser);
+        const accessToken = generateAccessToken(resUser);
+        const refreshToken = generateRefreshToken(resUser);
 
-            await RefreshToken.create(new RefreshToken({ userid: user.userid, token: refreshToken }));
+        await RefreshToken.create(new RefreshToken({ userid: user.userid, token: refreshToken }));
 
-            res.cookie("refresh_token", refreshToken, {
-                secure: process.env.NODE_ENV !== "development",
-                httpOnly: true,
-                expires: dayjs().add(7, "days").toDate(),
-            });
-
-            return res.json({ user: resUser, accessToken });
+        res.cookie("refresh_token", refreshToken, {
+            secure: process.env.NODE_ENV !== "development",
+            httpOnly: true,
+            expires: dayjs().add(7, "days").toDate(),
         });
 
-        return res.sendStatus(401);
+        return res.json({ user: resUser, accessToken });
     } catch (err) {
         console.error(err);
         res.sendStatus(500);

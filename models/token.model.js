@@ -2,6 +2,9 @@ const sql = require("./db");
 
 const Token = function (token) {
     this.token_address = token.token_address;
+    this.name = token.name;
+    this.symbol = token.symbol;
+    this.decimals = token.decimals;
     this.date_added = token.date_added;
 };
 

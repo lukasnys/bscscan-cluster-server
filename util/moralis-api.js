@@ -1,6 +1,6 @@
 require("dotenv").config();
 
-const { MORALIS_HOLDER_TRANSACTION_URL } = require("../config/config");
+const { MORALIS_HOLDER_TRANSACTION_URL, MORALIS_TOKEN_METADATA_URL } = require("../config/config");
 const axios = require("axios");
 const Link = require("../models/link.model");
 
@@ -77,4 +77,14 @@ async function getLinks(contract, holders) {
     return links;
 }
 
-module.exports = getLinks;
+async function getTokenMetadata(contract) {
+    return await axios
+        .get(MORALIS_TOKEN_METADATA_URL.replace(":contract", contract), {
+            headers: {
+                "X-API-Key": process.env.MORALIS_API_TOKEN,
+            },
+        })
+        .then(res => res.data[0]);
+}
+
+module.exports = { getLinks, getTokenMetadata };

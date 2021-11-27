@@ -1,5 +1,5 @@
 const scrapeHolders = require("../util/scraper");
-const getLinks = require("../util/moralis-api");
+const { getLinks, getTokenMetadata } = require("../util/moralis-api");
 
 const Token = require("../models/token.model");
 const Holder = require("../models/holder.model");
@@ -32,7 +32,7 @@ const getHolders = async (req, res) => {
     try {
         const contract = req.params.contract;
 
-        const token = await Token.findByAddress(contract);
+        let token = await Token.findByAddress(contract);
 
         if (token) {
             if (isWithinWeek(token.date_added)) {
@@ -40,9 +40,7 @@ const getHolders = async (req, res) => {
                 const holders = await Holder.findAllByToken(contract);
 
                 // If token exists but no holders, the scraper should be busy so return empty array
-                if (holders.length === 0) {
-                    res.json({});
-                }
+                if (holders.length === 0) return res.json({});
 
                 const holdersVM = holders.map(h => new HolderVM(h));
 
@@ -54,8 +52,19 @@ const getHolders = async (req, res) => {
             await Holder.deleteAllByToken(contract);
             await Token.updateDate(contract, getTodayString());
         } else {
-            const newToken = new Token({ token_address: contract, date_added: getTodayString() });
+            const tokenMetaData = await getTokenMetadata(contract);
+            if (tokenMetaData == null) return res.sendStatus(400);
+
+            const newToken = new Token({
+                token_address: contract,
+                name: tokenMetaData.name,
+                symbol: tokenMetaData.symbol,
+                decimals: parseInt(tokenMetaData.decimals),
+                logo: tokenMetaData.logo,
+                date_added: getTodayString(),
+            });
             await Token.create(newToken);
+            token = newToken;
         }
 
         // If either scraping or web requests fail, delete the token
@@ -78,7 +87,7 @@ const getHolders = async (req, res) => {
 
         const holdersVM = holders.map(h => new HolderVM(h));
 
-        res.json(holdersVM);
+        res.json({ token, holders: holdersVM });
     } catch (e) {
         res.sendStatus(500);
         console.error(e);
@@ -89,7 +98,7 @@ const getHoldersGraph = async (req, res) => {
     try {
         const contract = req.params.contract;
 
-        const token = await Token.findByAddress(contract);
+        let token = await Token.findByAddress(contract);
 
         if (token) {
             if (isWithinWeek(token.date_added)) {
@@ -98,10 +107,7 @@ const getHoldersGraph = async (req, res) => {
                 const links = await Link.findAllByToken(contract);
 
                 // If token exists but no holders, the scraper should be busy so return empty array
-                if (holders.length === 0) {
-                    res.json({});
-                    return;
-                }
+                if (holders.length === 0) return res.json({});
 
                 const holdersVM = holders.map(h => new HolderVM(h));
                 const linksVM = links.map(l => new LinkVM(l));
@@ -114,8 +120,19 @@ const getHoldersGraph = async (req, res) => {
             await Holder.deleteAllByToken(contract);
             await Token.updateDate(contract, getTodayString());
         } else {
-            const newToken = new Token({ token_address: contract, date_added: getTodayString() });
+            const tokenMetaData = await getTokenMetadata(contract);
+            if (tokenMetaData == null) return res.sendStatus(400);
+
+            const newToken = new Token({
+                token_address: contract,
+                name: tokenMetaData.name,
+                symbol: tokenMetaData.symbol,
+                decimals: parseInt(tokenMetaData.decimals),
+                logo: tokenMetaData.logo,
+                date_added: getTodayString(),
+            });
             await Token.create(newToken);
+            token = newToken;
         }
 
         // We have to scrape holders and save them in database
@@ -137,7 +154,7 @@ const getHoldersGraph = async (req, res) => {
         const holdersVM = holders.map(h => new HolderVM(h));
         const linksVM = links.map(l => new LinkVM(l));
 
-        res.json({ holders: holdersVM, links: linksVM });
+        res.json({ token, holders: holdersVM, links: linksVM });
     } catch (e) {
         res.sendStatus(500);
         console.error(e);

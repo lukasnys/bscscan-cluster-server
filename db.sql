@@ -1,6 +1,10 @@
 CREATE TABLE IF NOT EXISTS token (
     token_address VARCHAR(100) NOT NULL,
+    name VARCHAR(100) NOT NULL,
+    symbol VARCHAR(100) NOT NULL,
+    decimals TINYINT NOT NULL,
     date_added DATE NOT NULL,
+    logo VARCHAR(128),
     PRIMARY KEY(token_address)
 );
 
