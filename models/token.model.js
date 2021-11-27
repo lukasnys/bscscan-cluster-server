@@ -14,9 +14,18 @@ Token.create = newToken => {
     });
 };
 
+Token.delete = token_address => {
+    return new Promise((resolve, reject) => {
+        sql.query("DELETE FROM token WHERE token_address = ?", token_address, (err, res) => {
+            if (err) return reject(err);
+            return resolve();
+        });
+    });
+};
+
 Token.updateDate = (token_address, newDate) => {
     return new Promise((resolve, reject) => {
-        sql.query("UPDATE token SET date_added = ? WHERE token_address = ?", newDate, token_address, (err, res) => {
+        sql.query("UPDATE token SET date_added = ? WHERE token_address = ?", [newDate, token_address], (err, res) => {
             if (err) return reject(err);
             return resolve();
         });

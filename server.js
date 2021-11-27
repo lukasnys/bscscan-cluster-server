@@ -43,11 +43,11 @@ if (process.env.ENVIRONMENT !== "DEVELOPMENT") {
             },
             app
         )
-        .listen(process.env.AUTH_SERVER_PORT || 4444, () => {
-            console.log("Listening on port", process.env.AUTH_SERVER_PORT || 4444);
+        .listen(process.env.SERVER_PORT || 4444, () => {
+            console.log("Listening on port", process.env.SERVER_PORT || 4444);
         });
 } else {
-    app.listen(process.env.AUTH_SERVER_PORT || 4444, () => {
-        console.log(`Example app listening at http://localhost:${process.env.AUTH_SERVER_PORT || 4444}`);
+    app.listen(process.env.SERVER_PORT || 4444, () => {
+        console.log(`Example app listening at http://localhost:${process.env.SERVER_PORT || 4444}`);
     });
 }

@@ -1,5 +1,5 @@
 const scrapeHolders = require("../util/scraper");
-const getLinks = require("../util/bscscan-api");
+const getLinks = require("../util/moralis-api");
 
 const Token = require("../models/token.model");
 const Holder = require("../models/holder.model");
@@ -27,19 +27,6 @@ const getTodayString = () => {
     return todayString;
 };
 
-const deleteCurrentData = async contract => {
-    await Link.deleteAllByToken(contract);
-    await Holder.deleteAllByToken(contract);
-    await Token.updateDate(contract, getTodayString());
-    return true;
-};
-
-const createNewGraph = async (holders, links) => {
-    await Holder.createMany(holders);
-    await Link.createMany(links);
-    return true;
-};
-
 // TODO: check input contract exists
 const getHolders = async (req, res) => {
     try {
@@ -63,17 +50,31 @@ const getHolders = async (req, res) => {
                 return;
             }
 
-            await deleteCurrentData(contract);
+            await Link.deleteAllByToken(contract);
+            await Holder.deleteAllByToken(contract);
+            await Token.updateDate(contract, getTodayString());
         } else {
             const newToken = new Token({ token_address: contract, date_added: getTodayString() });
             await Token.create(newToken);
         }
 
-        // We have to scrape holders and save them in database
-        const holders = await scrapeHolders(contract);
-        const links = await getLinks(contract, holders);
+        // If either scraping or web requests fail, delete the token
+        const holders = await scrapeHolders(contract)
+            .then(holders => holders)
+            .catch(async err => {
+                await Token.delete(contract);
+                throw err;
+            });
 
-        await createNewGraph(holders, links);
+        const links = await getLinks(contract, holders)
+            .then(links => links)
+            .catch(async err => {
+                await Token.delete(contract);
+                throw err;
+            });
+
+        await Holder.createMany(holders);
+        await Link.createMany(links);
 
         const holdersVM = holders.map(h => new HolderVM(h));
 
@@ -109,15 +110,27 @@ const getHoldersGraph = async (req, res) => {
                 return;
             }
 
-            await deleteCurrentData(contract);
+            await Link.deleteAllByToken(contract);
+            await Holder.deleteAllByToken(contract);
+            await Token.updateDate(contract, getTodayString());
         } else {
             const newToken = new Token({ token_address: contract, date_added: getTodayString() });
             await Token.create(newToken);
         }
 
         // We have to scrape holders and save them in database
-        const holders = await scrapeHolders(contract);
-        const links = await getLinks(contract, holders);
+        const holders = await scrapeHolders(contract)
+            .then(holders => holders)
+            .catch(async err => {
+                await Token.delete(contract);
+                throw err;
+            });
+        const links = await getLinks(contract, holders)
+            .then(links => links)
+            .catch(async err => {
+                await Token.delete(contract);
+                throw err;
+            });
 
         await createNewGraph(holders, links);
 
