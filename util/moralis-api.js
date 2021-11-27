@@ -84,7 +84,8 @@ async function getTokenMetadata(contract) {
                 "X-API-Key": process.env.MORALIS_API_TOKEN,
             },
         })
-        .then(res => res.data[0]);
+        .then(res => res.data[0])
+        .catch(err => null);
 }
 
 module.exports = { getLinks, getTokenMetadata };
