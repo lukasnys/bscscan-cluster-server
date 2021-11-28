@@ -155,4 +155,24 @@ const login = async (req, res) => {
     }
 };
 
-module.exports = { refreshToken, register, login };
+const logout = async (req, res) => {
+    try {
+        if (!req.cookies || !req.cookies.refresh_token) return res.sendStatus(200);
+
+        const refreshToken = req.cookies.refresh_token;
+        await RefreshToken.deleteByToken(refreshToken);
+
+        // HTTPS only cookie
+        res.clearCookie("refresh_token", {
+            httpOnly: true,
+            secure: process.env.NODE_ENV !== "DEVELOPMENT",
+        });
+
+        res.sendStatus(200);
+    } catch (err) {
+        res.sendStatus(200);
+        console.error(err);
+    }
+};
+
+module.exports = { refreshToken, register, login, logout };

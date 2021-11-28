@@ -47,10 +47,22 @@ RefreshToken.useToken = token => {
 
             const dbToken = res[0].token;
 
-            sql.query("DELETE FROM refresh_token WHERE token = ?", token, (err, res) => {
-                if (err) return reject(err);
-                return resolve(dbToken);
-            });
+            RefreshToken.deleteByToken(token)
+                .then(() => {
+                    return resolve(dbToken);
+                })
+                .catch(err => {
+                    return reject(err);
+                });
+        });
+    });
+};
+
+RefreshToken.deleteByToken = token => {
+    return new Promise((resolve, reject) => {
+        sql.query("DELETE FROM refresh_token WHERE token = ?", token, (err, res) => {
+            if (err) return reject(err);
+            return resolve();
         });
     });
 };

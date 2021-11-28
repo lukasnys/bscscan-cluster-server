@@ -6,7 +6,7 @@ const cookieParser = require("cookie-parser");
 const https = require("https");
 const fs = require("fs");
 
-const { refreshToken, register, login } = require("./controllers/auth.controller");
+const { refreshToken, register, login, logout } = require("./controllers/auth.controller");
 
 const app = express();
 
@@ -27,6 +27,8 @@ app.post("/token", refreshToken);
 app.post("/register", register);
 
 app.post("/login", login);
+
+app.post("/logout", logout);
 
 if (process.env.ENVIRONMENT !== "DEVELOPMENT") {
     https
