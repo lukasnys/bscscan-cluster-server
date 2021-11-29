@@ -40,7 +40,7 @@ if (process.env.ENVIRONMENT !== "DEVELOPMENT") {
             },
             app
         )
-        .listen(process.env.AUTH_SERVER_PORT || 5555, "bscscan-cluster.xyz", () => {
+        .listen(process.env.AUTH_SERVER_PORT || 5555, () => {
             console.log("Listening on port", process.env.AUTH_SERVER_PORT || 5555);
         });
 } else {
