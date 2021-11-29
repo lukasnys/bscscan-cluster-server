@@ -1,8 +1,23 @@
 require("dotenv").config();
 
-const { MORALIS_HOLDER_TRANSACTION_URL, MORALIS_TOKEN_METADATA_URL } = require("../config/config");
+const { MORALIS_HOLDER_TRANSACTION_URL, MORALIS_TOKEN_METADATA_URL, MORALIS_HOLDER_MINTIME } = require("../config/config");
 const axios = require("axios");
 const Link = require("../models/link.model");
+const Bottleneck = require("bottleneck");
+
+const limiter = new Bottleneck({
+    minTime: MORALIS_HOLDER_MINTIME,
+});
+
+async function getTransaction(url) {
+    return axios.get(url, {
+        headers: {
+            "X-API-Key": process.env.MORALIS_API_TOKEN,
+        },
+    });
+}
+
+const throttledGetTransaction = limiter.wrap(getTransaction);
 
 async function getTransactions(holders) {
     // Filter out the non addresses (which we can leave out later)
@@ -10,15 +25,11 @@ async function getTransactions(holders) {
 
     const requestUrls = holdersFiltered.map(h => MORALIS_HOLDER_TRANSACTION_URL.replace(":holder", h.holder_address));
 
-    const requests = requestUrls.map(url =>
-        axios.get(url, {
-            headers: {
-                "X-API-Key": process.env.MORALIS_API_TOKEN,
-            },
-        })
-    );
+    const allThePromises = requestUrls.map(url => {
+        return throttledGetTransaction(url);
+    });
 
-    return axios.all(requests).then(data => {
+    return Promise.all(allThePromises).then(data => {
         const transactionArrays = data.map(res => res.data.result);
         return transactionArrays.flat();
     });
