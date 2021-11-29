@@ -12,7 +12,7 @@ CREATE TABLE IF NOT EXISTS holder (
     token_address VARCHAR(100) NOT NULL,
     id INT NOT NULL,
     name VARCHAR(100),
-    is_contract BIT NOT NULL,
+    is_contract BOOLEAN NOT NULL,
     quantity REAL NOT NULL, 
     percentage REAL NOT NULL,
     holder_address VARCHAR(100) NOT NULL,
