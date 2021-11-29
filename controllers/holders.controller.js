@@ -27,10 +27,11 @@ const getTodayString = () => {
     return todayString;
 };
 
-// TODO: check input contract exists
 const getHolders = async (req, res) => {
     try {
-        const contract = req.params.contract;
+        let contract = req.params.contract;
+        if (!contract) return sendStatus(400);
+        contract = contract.toLowerCase();
 
         let token = await Token.findByAddress(contract);
 
@@ -98,7 +99,9 @@ const getHolders = async (req, res) => {
 
 const getHoldersGraph = async (req, res) => {
     try {
-        const contract = req.params.contract;
+        let contract = req.params.contract;
+        if (!contract) return sendStatus(400);
+        contract = contract.toLowerCase();
 
         let token = await Token.findByAddress(contract);
 
