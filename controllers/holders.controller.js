@@ -75,7 +75,9 @@ const getHolders = async (req, res) => {
                 throw err;
             });
 
-        const links = await getLinks(contract, holders)
+        const realHolders = holders.filter(h => !h.is_contract && !h.name);
+
+        const links = await getLinks(contract, realHolders)
             .then(links => links)
             .catch(async err => {
                 await Token.delete(contract);
@@ -142,7 +144,10 @@ const getHoldersGraph = async (req, res) => {
                 await Token.delete(contract);
                 throw err;
             });
-        const links = await getLinks(contract, holders)
+
+        const realHolders = holders.filter(h => !h.is_contract && !h.name);
+
+        const links = await getLinks(contract, realHolders)
             .then(links => links)
             .catch(async err => {
                 await Token.delete(contract);

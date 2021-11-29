@@ -20,10 +20,7 @@ async function getTransaction(url) {
 const throttledGetTransaction = limiter.wrap(getTransaction);
 
 async function getTransactions(holders) {
-    // Filter out the non addresses (which we can leave out later)
-    const holdersFiltered = holders.filter(h => h.holder_address[0] === "0" && h.holder_address[1] === "x");
-
-    const requestUrls = holdersFiltered.map(h => MORALIS_HOLDER_TRANSACTION_URL.replace(":holder", h.holder_address));
+    const requestUrls = holders.map(h => MORALIS_HOLDER_TRANSACTION_URL.replace(":holder", h.holder_address));
 
     const allThePromises = requestUrls.map(url => {
         return throttledGetTransaction(url);

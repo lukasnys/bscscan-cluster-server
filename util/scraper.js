@@ -3,20 +3,36 @@ const cheerio = require("cheerio");
 const { BASE_URL, TOKEN, HOLDERS_TAB } = require("../config/config");
 const Holder = require("../models/holder.model");
 
-const CC = "0x10e24a15bb2b49f6211401af82f0f3ebed05bf71";
-
 function getHoldersCurrentPage($) {
     let ids = [];
+    let isContract = [];
+    let names = [];
     let contracts = [];
     let quantities = [];
     let percentages = [];
 
     $("table > tbody > tr > td:nth-child(1)").each((i, element) => ids.push($(element).text()));
-    $("table > tbody > tr > td:nth-child(2)").map((i, element) => contracts.push($(element).text()));
-    $("table > tbody > tr > td:nth-child(3)").map((i, element) => quantities.push($(element).text()));
-    $("table > tbody > tr > td:nth-child(4)").map((i, element) => percentages.push($(element).text()));
+    $("table > tbody > tr > td:nth-child(2) span").each((i, element) => {
+        let originalTitle = element.attribs["data-original-title"];
+        if (originalTitle) {
+            originalTitle = originalTitle.replace("Public Tag: ", "");
+            const title = originalTitle.substring(0, originalTitle.lastIndexOf("("));
+            const contract = originalTitle.substring(originalTitle.lastIndexOf("(") + 1, originalTitle.lastIndexOf(")"));
+
+            names.push(title);
+            contracts.push(contract);
+        } else {
+            names.push("");
+            contracts.push($(element).text());
+        }
+
+        isContract.push(element.children.map(i => i.name).includes("i"));
+    });
+    $("table > tbody > tr > td:nth-child(3)").each((i, element) => quantities.push($(element).text()));
+    $("table > tbody > tr > td:nth-child(4)").each((i, element) => percentages.push($(element).text()));
 
     ids = ids.map(n => parseFloat(n));
+    names = names.map(t => t.trim());
     contracts = contracts.map(c => c.trim());
     quantities = quantities.map(q => parseFloat(q.split(",").join("")));
     percentages = percentages.map(p => parseFloat(p.replace("%", "")));
@@ -25,6 +41,8 @@ function getHoldersCurrentPage($) {
     for (let i = 0; i < ids.length; i++) {
         holders.push({
             id: ids[i],
+            is_contract: isContract[i],
+            name: names[i],
             holder_address: contracts[i],
             quantity: quantities[i],
             percentage: percentages[i],
