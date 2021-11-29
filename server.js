@@ -38,8 +38,9 @@ if (process.env.ENVIRONMENT !== "DEVELOPMENT") {
     https
         .createServer(
             {
-                key: fs.readFileSync("../server-keys/auth-server.key"),
-                cert: fs.readFileSync("../server-keys/auth-server.cert"),
+                key: fs.readFileSync("../server-keys/privkey.pem", "utf-8"),
+                cert: fs.readFileSync("../server-keys/cert.pem", "utf-8"),
+                ca: fs.readFileSync("../server-keys/chain.pem", "utf-8"),
             },
             app
         )
