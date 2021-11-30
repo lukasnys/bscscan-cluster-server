@@ -4,6 +4,7 @@ CREATE TABLE IF NOT EXISTS user (
     email VARCHAR(254) NOT NULL,
     password CHAR(60) NOT NULL,
     date_created DATE NOT NULL,
+    active BOOLEAN DEFAULT 0,
     PRIMARY KEY (userid)
 );
 
