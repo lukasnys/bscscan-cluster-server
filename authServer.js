@@ -6,7 +6,7 @@ const cookieParser = require("cookie-parser");
 const https = require("https");
 const fs = require("fs");
 
-const { refreshToken, register, login, logout } = require("./controllers/auth.controller");
+const { refreshToken, verify, register, login, logout } = require("./controllers/auth.controller");
 
 const app = express();
 
@@ -25,6 +25,8 @@ app.use(
 app.post("/token", refreshToken);
 
 app.post("/register", register);
+
+app.post("/verify/:token", verify);
 
 app.post("/login", login);
 
