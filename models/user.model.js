@@ -10,6 +10,8 @@ const User = function (user) {
     this.email = user.email;
     this.password = user.password;
     this.date_created = user.date_created;
+    this.active = user.active;
+    this.email_token = user.email_token;
 };
 
 User.generateRefreshToken = user => {
@@ -48,7 +50,7 @@ User.userExists = async (email, username) => {
 User.create = newUser => {
     return new Promise((resolve, reject) => {
         const sqlQuery =
-            "INSERT INTO user (userid, username, email, password, date_created) VALUES (UUID_TO_BIN(?, true), ?, ?, ?, ?)";
+            "INSERT INTO user (userid, username, email, password, date_created, active, email_token) VALUES (UUID_TO_BIN(?, true), ?, ?, ?, ?)";
 
         sql.query(
             sqlQuery,
@@ -64,7 +66,7 @@ User.create = newUser => {
 User.findByid = userid => {
     return new Promise((resolve, reject) => {
         sql.query(
-            "SELECT BIN_TO_UUID(userid, true) AS userid, username, email, password, date_created FROM user WHERE userid = ?",
+            "SELECT BIN_TO_UUID(userid, true) AS userid, username, email, password, date_created, active, email_token FROM user WHERE userid = ?",
             userid,
             (err, res) => {
                 if (err) return reject(err);
@@ -78,7 +80,7 @@ User.findByid = userid => {
 User.findByUsername = name => {
     return new Promise((resolve, reject) => {
         sql.query(
-            "SELECT BIN_TO_UUID(userid, true) AS userid, username, email, password, date_created FROM user WHERE username = ?",
+            "SELECT BIN_TO_UUID(userid, true) AS userid, username, email, password, date_created, active, email_token FROM user WHERE username = ?",
             name,
             (err, res) => {
                 if (err) return reject(err);
@@ -92,7 +94,7 @@ User.findByUsername = name => {
 User.findByEmail = email => {
     return new Promise((resolve, reject) => {
         sql.query(
-            "SELECT BIN_TO_UUID(userid, true) AS userid, username, email, password, date_created FROM user WHERE email = ?",
+            "SELECT BIN_TO_UUID(userid, true) AS userid, username, email, password, date_created, active, email_token FROM user WHERE email = ?",
             email,
             (err, res) => {
                 if (err) return reject(err);
