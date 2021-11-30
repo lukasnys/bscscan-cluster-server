@@ -1,7 +1,9 @@
 require("dotenv").config();
 
 const sql = require("./auth.db");
+const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
+const { v4: uuidv4 } = require("uuid");
 const getTodayString = require("../util/date");
 
 const User = function (user) {
@@ -11,7 +13,6 @@ const User = function (user) {
     this.password = user.password;
     this.date_created = user.date_created;
     this.active = user.active;
-    this.email_token = user.email_token;
 };
 
 User.generateRefreshToken = user => {
@@ -20,6 +21,10 @@ User.generateRefreshToken = user => {
 
 User.generateAccessToken = user => {
     return jwt.sign(user, process.env.ACCESS_TOKEN_SECRET, { expiresIn: "10m" });
+};
+
+User.generateEmailToken = user => {
+    return jwt.sign(user, process.env.EMAIL_TOKEN_SECRET, { expiresIn: "1d" });
 };
 
 User.getNewUser = async (_username, _email, _password) => {
@@ -34,6 +39,7 @@ User.getNewUser = async (_username, _email, _password) => {
         email: _email.toLowerCase(),
         password: hashedPassword,
         date_created: getTodayString(),
+        active: false,
     });
 };
 
@@ -50,11 +56,11 @@ User.userExists = async (email, username) => {
 User.create = newUser => {
     return new Promise((resolve, reject) => {
         const sqlQuery =
-            "INSERT INTO user (userid, username, email, password, date_created, active, email_token) VALUES (UUID_TO_BIN(?, true), ?, ?, ?, ?)";
+            "INSERT INTO user (userid, username, email, password, date_created, active) VALUES (UUID_TO_BIN(?, true), ?, ?, ?, ?, ?)";
 
         sql.query(
             sqlQuery,
-            [newUser.userid, newUser.username, newUser.email, newUser.password, newUser.date_created],
+            [newUser.userid, newUser.username, newUser.email, newUser.password, newUser.date_created, newUser.active],
             (err, res) => {
                 if (err) return reject(err);
                 return resolve(newUser);
@@ -63,10 +69,19 @@ User.create = newUser => {
     });
 };
 
+User.setActive = userid => {
+    return new Promise((resolve, reject) => {
+        sql.query("UPDATE user SET active = ? WHERE BIN_TO_UUID(userid, true) = ?", [true, userid], (err, res) => {
+            if (err) return reject(err);
+            return resolve();
+        });
+    });
+};
+
 User.findByid = userid => {
     return new Promise((resolve, reject) => {
         sql.query(
-            "SELECT BIN_TO_UUID(userid, true) AS userid, username, email, password, date_created, active, email_token FROM user WHERE userid = ?",
+            "SELECT BIN_TO_UUID(userid, true) AS userid, username, email, password, date_created, active FROM user WHERE BIN_TO_UUID(userid, true) = ?",
             userid,
             (err, res) => {
                 if (err) return reject(err);
@@ -80,7 +95,7 @@ User.findByid = userid => {
 User.findByUsername = name => {
     return new Promise((resolve, reject) => {
         sql.query(
-            "SELECT BIN_TO_UUID(userid, true) AS userid, username, email, password, date_created, active, email_token FROM user WHERE username = ?",
+            "SELECT BIN_TO_UUID(userid, true) AS userid, username, email, password, date_created, active FROM user WHERE username = ?",
             name,
             (err, res) => {
                 if (err) return reject(err);
@@ -94,7 +109,7 @@ User.findByUsername = name => {
 User.findByEmail = email => {
     return new Promise((resolve, reject) => {
         sql.query(
-            "SELECT BIN_TO_UUID(userid, true) AS userid, username, email, password, date_created, active, email_token FROM user WHERE email = ?",
+            "SELECT BIN_TO_UUID(userid, true) AS userid, username, email, password, date_created, active FROM user WHERE email = ?",
             email,
             (err, res) => {
                 if (err) return reject(err);

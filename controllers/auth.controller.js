@@ -4,6 +4,7 @@ const bcrypt = require("bcrypt");
 
 const RefreshToken = require("../models/refreshToken.model");
 const User = require("../models/user.model");
+const { sendEmailConfirmationMail } = require("../util/mail");
 
 const refreshToken = async (req, res) => {
     try {
@@ -53,6 +54,21 @@ const registerInputValidation = (username, email, password) => {
     return true;
 };
 
+const verify = async (req, res) => {
+    try {
+        const token = req.params.token;
+        jwt.verify(token, process.env.EMAIL_TOKEN_SECRET, async (err, user) => {
+            if (err) return res.sendStatus(401);
+
+            await User.setActive(user.userid);
+            return res.sendStatus(200);
+        });
+    } catch (err) {
+        console.err(err);
+        res.sendStatus(500);
+    }
+};
+
 const register = async (req, res) => {
     try {
         const { username, email, password } = req.body;
@@ -60,10 +76,14 @@ const register = async (req, res) => {
         if (!registerInputValidation(username, email, password)) return res.sendStatus(400);
         if (await User.userExists(email, username)) return res.sendStatus(409);
 
-        User.getNewUser();
+        const newUser = await User.getNewUser(username, email, password);
         const user = await User.create(newUser);
 
         const resUser = { userid: user.userid, email: user.email, username: user.username };
+
+        const email_token = User.generateEmailToken(resUser);
+        // TODO: uncomment when using mailing
+        // await sendEmailConfirmationMail(user.username, user.email, email_token);
 
         const accessToken = User.generateAccessToken(resUser);
         const refreshToken = User.generateRefreshToken(resUser);
@@ -134,4 +154,4 @@ const logout = async (req, res) => {
     }
 };
 
-module.exports = { refreshToken, register, login, logout };
+module.exports = { refreshToken, verify, register, login, logout };
