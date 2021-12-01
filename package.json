@@ -5,28 +5,23 @@
   "main": "scraper.js",
   "dependencies": {
     "axios": "^0.24.0",
-    "bcrypt": "^5.0.1",
     "body-parser": "^1.19.0",
     "bottleneck": "^2.19.5",
     "cheerio": "^1.0.0-rc.10",
     "cookie-parser": "^1.4.6",
     "cors": "^2.8.5",
-    "dayjs": "^1.10.7",
     "dotenv": "^10.0.0",
     "express": "^4.17.1",
     "https": "^1.0.0",
-    "jsonwebtoken": "^8.5.1",
+    "moralis": "0.0.140",
     "mysql": "^2.18.1",
-    "nodemailer": "^6.7.2",
-    "puppeteer": "^11.0.0",
-    "uuid": "^8.3.2"
+    "puppeteer": "^11.0.0"
   },
   "devDependencies": {
     "nodemon": "^2.0.15"
   },
   "scripts": {
-    "nodemon": "nodemon server.js",
-    "nodemon-auth": "nodemon authServer.js"
+    "nodemon": "nodemon server.js"
   },
   "keywords": [],
   "author": "",
