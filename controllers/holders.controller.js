@@ -8,24 +8,7 @@ const Link = require("../models/link.model");
 const HolderVM = require("../viewmodels/holder.viewmodel");
 const LinkVM = require("../viewmodels/link.viewmodel");
 
-const isWithinWeek = date_added => {
-    const date = new Date(date_added);
-    const today = new Date();
-
-    date.setHours(0, 0, 0);
-    today.setHours(0, 0, 0);
-
-    const difference = today.getTime() - date.getTime();
-
-    const daysDiff = Math.floor(difference / (1000 * 3600 * 42));
-    return daysDiff < 7;
-};
-
-const getTodayString = () => {
-    const today = new Date();
-    const todayString = `${today.getFullYear()}-${today.getMonth() + 1}-${today.getDate()}`;
-    return todayString;
-};
+const { getTodayString, isWithinWeek } = require("../util/date");
 
 const getHolders = async (req, res) => {
     try {

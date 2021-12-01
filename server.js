@@ -2,11 +2,16 @@ require("dotenv").config();
 
 const express = require("express");
 const cors = require("cors");
-const jwt = require("jsonwebtoken");
 const https = require("https");
 const fs = require("fs");
+const Moralis = require("moralis/node");
 
 const { getHolders, getHoldersGraph } = require("./controllers/holders.controller");
+const { isAfterToday } = require("./util/date");
+
+const serverUrl = process.env.MORALIS_SERVER_URL;
+const appId = process.env.MORALIS_APP_ID;
+Moralis.start({ serverUrl: serverUrl, appId: appId });
 
 const app = express();
 app.use(
@@ -16,24 +21,51 @@ app.use(
     })
 );
 
-const verifyToken = (req, res, next) => {
-    const authorizationHeader = req.headers["authorization"];
-    const token = authorizationHeader && authorizationHeader.split(" ")[1]; // Bearer TOKEN
+// const verifyToken = (req, res, next) => {
+//     const authorizationHeader = req.headers["authorization"];
+//     const token = authorizationHeader && authorizationHeader.split(" ")[1]; // Bearer TOKEN
 
-    if (token == null) return res.sendStatus(401);
+//     if (token == null) return res.sendStatus(401);
 
-    jwt.verify(token, process.env.ACCESS_TOKEN_SECRET, (err, user) => {
-        if (err) return res.sendStatus(401);
+//     jwt.verify(token, process.env.ACCESS_TOKEN_SECRET, (err, user) => {
+//         if (err) return res.sendStatus(401);
 
-        req.user = user;
+//         req.user = user;
 
-        next();
-    });
+//         next();
+//     });
+// };
+
+const verifyUserSubscription = (req, res, next) => {
+    const sessionToken = req.get("Session");
+    console.log(sessionToken);
+
+    if (!sessionToken) return res.sendStatus(401);
+
+    Moralis.User.enableUnsafeCurrentUser();
+    Moralis.User.become(sessionToken).then(
+        user => {
+            // Check subscription type not 0 (no subscription)
+            const subType = user.get("subscriptionType");
+            if (subType === 0) return res.sendStatus(401);
+
+            // Check if subscription date is after today
+            const subDate = user.get("subscriptionDate");
+            if (!subDate || !isAfterToday(subDate)) return res.sendStatus(401);
+
+            req.subscriptionDate = subDate;
+            req.subscriptionType = subType;
+            next();
+        },
+        () => {
+            return res.sendStatus(401);
+        }
+    );
 };
 
-app.get("/holders/:contract", verifyToken, getHolders);
+app.get("/holders/:contract", verifyUserSubscription, getHolders);
 
-app.get("/holders/graph/:contract", verifyToken, getHoldersGraph);
+app.get("/holders/graph/:contract", verifyUserSubscription, getHoldersGraph);
 
 if (process.env.ENVIRONMENT !== "DEVELOPMENT") {
     https
