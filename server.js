@@ -38,7 +38,6 @@ app.use(
 
 const verifyUserSubscription = (req, res, next) => {
     const sessionToken = req.get("Session");
-    console.log(sessionToken);
 
     if (!sessionToken) return res.sendStatus(401);
 
