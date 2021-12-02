@@ -8,6 +8,7 @@ const Moralis = require("moralis/node");
 
 const { getHolders, getHoldersGraph } = require("./controllers/holders.controller");
 const { isAfterToday } = require("./util/date");
+const { trial } = require("./controllers/subscription.controller");
 
 const serverUrl = process.env.MORALIS_SERVER_URL;
 const appId = process.env.MORALIS_APP_ID;
@@ -61,6 +62,8 @@ const verifyUserSubscription = (req, res, next) => {
         }
     );
 };
+
+app.post("/subscription/trial", trial);
 
 app.get("/holders/:contract", verifyUserSubscription, getHolders);
 
