@@ -4,17 +4,19 @@ const express = require("express");
 const cors = require("cors");
 const https = require("https");
 const fs = require("fs");
+const bodyParser = require("body-parser");
 const Moralis = require("moralis/node");
 
 const { getHolders, getHoldersGraph } = require("./controllers/holders.controller");
 const { isAfterToday } = require("./util/date");
-const { trial } = require("./controllers/subscription.controller");
+const { trial, subscription } = require("./controllers/subscription.controller");
 
 const serverUrl = process.env.MORALIS_SERVER_URL;
 const appId = process.env.MORALIS_APP_ID;
 Moralis.start({ serverUrl: serverUrl, appId: appId });
 
 const app = express();
+app.use(bodyParser.json());
 app.use(
     cors({
         origin: process.env.ORIGIN,
@@ -62,6 +64,8 @@ const verifyUserSubscription = (req, res, next) => {
         }
     );
 };
+
+app.post("/subscription", subscription);
 
 app.post("/subscription/trial", trial);
 
