@@ -1,6 +1,10 @@
 require("dotenv").config();
 
-const { MORALIS_HOLDER_TRANSACTION_URL, MORALIS_TOKEN_METADATA_URL, MORALIS_HOLDER_MINTIME } = require("../config/config");
+const {
+    MORALIS_HOLDER_TRANSACTION_URL,
+    MORALIS_TOKEN_METADATA_URL,
+    MORALIS_HOLDER_MINTIME,
+} = require("../config/config");
 const axios = require("axios");
 const Link = require("../models/link.model");
 const Bottleneck = require("bottleneck");
@@ -10,11 +14,14 @@ const limiter = new Bottleneck({
 });
 
 async function getTransaction(url) {
-    return axios.get(url, {
-        headers: {
-            "X-API-Key": process.env.MORALIS_API_TOKEN,
-        },
-    });
+    return axios
+        .get(url, {
+            headers: {
+                "X-API-Key": process.env.MORALIS_API_TOKEN,
+            },
+        })
+        .then(res => res.data.result)
+        .catch(() => []);
 }
 
 const throttledGetTransaction = limiter.wrap(getTransaction);
@@ -27,8 +34,7 @@ async function getTransactions(holders) {
     });
 
     return Promise.all(allThePromises).then(data => {
-        const transactionArrays = data.map(res => res.data.result);
-        return transactionArrays.flat();
+        return data.flat();
     });
 }
 
@@ -43,7 +49,9 @@ function getHoldersMap(holders) {
 }
 
 function getUniqueLinks(links) {
-    const filteredLinks = links.filter((link, index, self) => index === self.findIndex(t => t.source === link.source && t.target === link.target));
+    const filteredLinks = links.filter(
+        (link, index, self) => index === self.findIndex(t => t.source === link.source && t.target === link.target)
+    );
     return filteredLinks.filter(l => l.source !== l.target);
 }
 
