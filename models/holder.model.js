@@ -25,10 +25,14 @@ Holder.createMany = newHolders => {
         // Map array of object to array of arrays
         const holdersArray = newHolders.map(Object.values);
 
-        sql.query("INSERT INTO holder (token_address, id, name, is_contract, quantity, percentage, holder_address) VALUES ? ", [holdersArray], (err, res) => {
-            if (err) return reject(err);
-            return resolve();
-        });
+        sql.query(
+            "INSERT INTO holder (token_address, id, name, is_contract, quantity, percentage, holder_address) VALUES ? ",
+            [holdersArray],
+            (err, res) => {
+                if (err) return reject(err);
+                return resolve();
+            }
+        );
     });
 };
 
@@ -43,7 +47,7 @@ Holder.findAllByToken = token_address => {
 
 Holder.deleteAllByToken = token => {
     return new Promise((resolve, reject) => {
-        sql.query("DELETE FROM holder WHERE token = ?", token, (err, res) => {
+        sql.query("DELETE FROM holder WHERE token_address = ?", token, (err, res) => {
             if (err) return reject(err);
             return resolve();
         });

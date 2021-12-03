@@ -7,7 +7,7 @@ const fs = require("fs");
 const bodyParser = require("body-parser");
 const Moralis = require("moralis/node");
 
-const { getHolders, getHoldersGraph } = require("./controllers/holders.controller");
+const { getHolders, getHoldersGraph, getHoldersGraphForce } = require("./controllers/holders.controller");
 const { isAfterToday } = require("./util/date");
 const { trial, subscription } = require("./controllers/subscription.controller");
 
@@ -65,6 +65,12 @@ const verifyUserSubscription = (req, res, next) => {
     );
 };
 
+const verifyUserPro = (req, res, next) => {
+    const subType = req.subscriptionType;
+    if (subType !== 3) return res.sendStatus(401);
+    next();
+};
+
 app.post("/subscription", subscription);
 
 app.post("/subscription/trial", trial);
@@ -72,6 +78,8 @@ app.post("/subscription/trial", trial);
 app.get("/holders/:contract", verifyUserSubscription, getHolders);
 
 app.get("/holders/graph/:contract", verifyUserSubscription, getHoldersGraph);
+
+app.get("/holders/graph/force/:contract", verifyUserSubscription, verifyUserPro, getHoldersGraphForce);
 
 if (process.env.ENVIRONMENT !== "DEVELOPMENT") {
     https
