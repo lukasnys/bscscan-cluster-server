@@ -13,7 +13,8 @@ const { trial, subscription } = require("./controllers/subscription.controller")
 
 const serverUrl = process.env.MORALIS_SERVER_URL;
 const appId = process.env.MORALIS_APP_ID;
-Moralis.start({ serverUrl: serverUrl, appId: appId });
+const masterKey = process.env.MORALIS_MASTER_KEY;
+Moralis.start({ serverUrl: serverUrl, appId: appId, masterKey: masterKey });
 
 const app = express();
 app.use(bodyParser.json());
@@ -24,21 +25,6 @@ app.use(
     })
 );
 
-// const verifyToken = (req, res, next) => {
-//     const authorizationHeader = req.headers["authorization"];
-//     const token = authorizationHeader && authorizationHeader.split(" ")[1]; // Bearer TOKEN
-
-//     if (token == null) return res.sendStatus(401);
-
-//     jwt.verify(token, process.env.ACCESS_TOKEN_SECRET, (err, user) => {
-//         if (err) return res.sendStatus(401);
-
-//         req.user = user;
-
-//         next();
-//     });
-// };
-
 const verifyUserSubscription = (req, res, next) => {
     const sessionToken = req.get("Session");
 
@@ -46,13 +32,19 @@ const verifyUserSubscription = (req, res, next) => {
 
     Moralis.User.enableUnsafeCurrentUser();
     Moralis.User.become(sessionToken).then(
-        user => {
+        async user => {
+            const query = new Moralis.Query("Subscription");
+            query.equalTo("user", user);
+            const data = await query.find();
+            if (data.length !== 1) return res.sendStatus(401);
+            const subscription = data[0];
+
             // Check subscription type not 0 (no subscription)
-            const subType = user.get("subscriptionType");
+            const subType = subscription.get("subscriptionType");
             if (subType === 0) return res.sendStatus(401);
 
             // Check if subscription date is after today
-            const subDate = user.get("subscriptionDate");
+            const subDate = subscription.get("subscriptionDate");
             if (!subDate || !isAfterToday(subDate)) return res.sendStatus(401);
 
             req.subscriptionDate = subDate;
