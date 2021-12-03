@@ -9,50 +9,87 @@ const getPrice = (type, plan) => {
     else if (type === "yearly" && plan === "pro") return 0.2;
 };
 
+const getSubscription = async _user => {
+    const query = new Moralis.Query("Subscription");
+    query.equalTo("user", _user);
+    const data = await query.find();
+
+    if (data.length === 1) return data[0];
+
+    const subscriptionACL = new Moralis.ACL();
+    subscriptionACL.setReadAccess(_user.id, true);
+
+    const subscription = new Moralis.Object("Subscription", {
+        user: _user,
+    });
+    subscription.setACL(subscriptionACL);
+    await subscription.save(null, { useMasterKey: true });
+    return subscription;
+};
+
+const hasTransactionBeenUsed = async _transaction_hash => {
+    const query = new Moralis.Query("UsedTransaction");
+    query.equalTo("transaction_hash", _transaction_hash);
+    const usedTransactions = await query.find(null, { useMasterKey: true });
+    return usedTransactions.length !== 0;
+};
+
+const getTransaction = async _transaction_hash => {
+    const query = new Moralis.Query("BscTransactions");
+    query.equalTo("hash", _transaction_hash);
+    const transactions = await query.find();
+
+    return transactions.length === 1 ? transactions[0] : null;
+};
+
+const isTransactionValid = (_transaction, _user, _type, _plan) => {
+    const [fromAddress, toAddress, value] = [
+        _transaction.get("from_address"),
+        _transaction.get("to_address"),
+        parseFloat(_transaction.get("value")) / Math.pow(10, 18),
+    ];
+
+    if (fromAddress !== _user.get("ethAddress")) return false;
+    if (toAddress !== process.env.TO_ADDRESS) return false;
+    if (value !== getPrice(_type, _plan)) return false;
+
+    return true;
+};
+
+const addUsedTransaction = async _transaction_hash => {
+    const usedTransaction = new Moralis.Object("UsedTransaction", {
+        transaction_hash: _transaction_hash,
+    });
+
+    await usedTransaction.save(null, { useMasterKey: true });
+};
+
 const subscription = async (req, res) => {
     const sessionToken = req.get("Session");
     if (!sessionToken) return res.sendStatus(401);
 
     if (!req.body || !req.body.plan || !req.body.type || !req.body.transaction) return res.sendStatus(400);
 
-    // Check transaction
-
     Moralis.User.enableUnsafeCurrentUser();
     Moralis.User.become(sessionToken).then(
         async user => {
-            const subTypeCheck = user.get("subscriptionType");
-            const subDateCheck = user.get("subscriptionDate");
+            const subscription = await getSubscription(user);
+
+            const subTypeCheck = subscription.get("subscriptionType");
+            const subDateCheck = subscription.get("subscriptionDate");
 
             // TODO: upgrade and extend functionality
             if (subTypeCheck !== 0 && isAfterToday(subDateCheck)) return res.sendStatus(400);
 
-            // Check if transaction has been used already
-            const usedTransQuery = new Moralis.Query("UsedTransaction");
-            usedTransQuery.equalTo("transaction_hash", req.body.transaction);
-            const usedTransactions = await usedTransQuery.find();
-            if (usedTransactions.length !== 0) return res.sendStatus(400);
+            if (await hasTransactionBeenUsed(req.body.transaction)) return res.sendStatus(400);
 
-            // Check if transaction exists
-            const transactionQuery = new Moralis.Query("BscTransactions");
-            transactionQuery.equalTo("hash", req.body.transaction);
-            const transactions = await transactionQuery.find();
-            if (transactions.length !== 1) return res.sendStatus(400);
-            const transaction = transactions[0];
+            const transaction = await getTransaction(req.body.transaction);
+            if (!transaction) return res.sendStatus(400);
 
-            // Check that the details of the transactions are correct
-            const fromAddress = transaction.get("from_address");
-            const toAddress = transaction.get("to_address");
-            const value = parseFloat(transaction.get("value")) / Math.pow(10, 18); // 18 decimals
-
-            if (fromAddress !== user.get("ethAddress")) return res.sendStatus(400);
-            if (toAddress !== process.env.TO_ADDRESS) return res.sendStatus(400);
-            if (value !== getPrice(req.body.type, req.body.plan)) return res.sendStatus(400);
+            if (!isTransactionValid(transaction, user, req.body.type, req.body.plan)) return res.sendStatus(400);
 
             // Add transaction to used transactions
-            const usedTransaction = new Moralis.Object("UsedTransaction", {
-                transaction_hash: req.body.transaction,
-            });
-            await usedTransaction.save();
+            await addUsedTransaction();
 
             // Set subType and subDate
             const today = new Date();
@@ -61,9 +98,9 @@ const subscription = async (req, res) => {
 
             const subType = req.body.plan === "standard" ? 2 : 3;
 
-            user.set("subscriptionDate", today);
-            user.set("subscriptionType", subType);
-            user.save();
+            subscription.set("subscriptionDate", today);
+            subscription.set("subscriptionType", subType);
+            await subscription.save(null, { useMasterKey: true });
 
             return res.sendStatus(200);
         },
@@ -79,11 +116,13 @@ const trial = async (req, res) => {
     Moralis.User.enableUnsafeCurrentUser();
     Moralis.User.become(sessionToken).then(
         async user => {
-            const usedTrial = user.get("usedTrial");
+            const subscription = await getSubscription(user);
+
+            const usedTrial = subscription.get("usedTrial");
             if (usedTrial) return res.sendStatus(400);
 
-            const subType = user.get("subscriptionType");
-            const subDate = user.get("subscriptionDate");
+            const subType = subscription.get("subscriptionType");
+            const subDate = subscription.get("subscriptionDate");
 
             // If user has active subscription, don't activate trial.
             if (subType !== 0 && isAfterToday(subDate)) return res.sendStatus(400);
@@ -91,10 +130,10 @@ const trial = async (req, res) => {
             const today = new Date();
             today.setDate(today.getDate() + 7);
 
-            user.set("usedTrial", true);
-            user.set("subscriptionType", 1);
-            user.set("subscriptionDate", today);
-            await user.save();
+            subscription.set("usedTrial", true);
+            subscription.set("subscriptionType", 1);
+            subscription.set("subscriptionDate", today);
+            await subscription.save(null, { useMasterKey: true });
 
             res.sendStatus(200);
         },
