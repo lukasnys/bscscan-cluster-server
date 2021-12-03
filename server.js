@@ -2,13 +2,22 @@ require("dotenv").config();
 
 const express = require("express");
 const cors = require("cors");
-const jwt = require("jsonwebtoken");
 const https = require("https");
 const fs = require("fs");
+const bodyParser = require("body-parser");
+const Moralis = require("moralis/node");
 
-const { getHolders, getHoldersGraph } = require("./controllers/holders.controller");
+const { getHolders, getHoldersGraph, getHoldersGraphForce } = require("./controllers/holders.controller");
+const { isAfterToday } = require("./util/date");
+const { trial, subscription } = require("./controllers/subscription.controller");
+
+const serverUrl = process.env.MORALIS_SERVER_URL;
+const appId = process.env.MORALIS_APP_ID;
+const masterKey = process.env.MORALIS_MASTER_KEY;
+Moralis.start({ serverUrl: serverUrl, appId: appId, masterKey: masterKey });
 
 const app = express();
+app.use(bodyParser.json());
 app.use(
     cors({
         origin: process.env.ORIGIN,
@@ -16,24 +25,53 @@ app.use(
     })
 );
 
-const verifyToken = (req, res, next) => {
-    const authorizationHeader = req.headers["authorization"];
-    const token = authorizationHeader && authorizationHeader.split(" ")[1]; // Bearer TOKEN
+const verifyUserSubscription = (req, res, next) => {
+    const sessionToken = req.get("Session");
 
-    if (token == null) return res.sendStatus(401);
+    if (!sessionToken) return res.sendStatus(401);
 
-    jwt.verify(token, process.env.ACCESS_TOKEN_SECRET, (err, user) => {
-        if (err) return res.sendStatus(401);
+    Moralis.User.enableUnsafeCurrentUser();
+    Moralis.User.become(sessionToken).then(
+        async user => {
+            const query = new Moralis.Query("Subscription");
+            query.equalTo("user", user);
+            const data = await query.find();
+            if (data.length !== 1) return res.sendStatus(401);
+            const subscription = data[0];
 
-        req.user = user;
+            // Check subscription type not 0 (no subscription)
+            const subType = subscription.get("subscriptionType");
+            if (subType === 0) return res.sendStatus(401);
 
-        next();
-    });
+            // Check if subscription date is after today
+            const subDate = subscription.get("subscriptionDate");
+            if (!subDate || !isAfterToday(subDate)) return res.sendStatus(401);
+
+            req.subscriptionDate = subDate;
+            req.subscriptionType = subType;
+            next();
+        },
+        () => {
+            return res.sendStatus(401);
+        }
+    );
 };
 
-app.get("/holders/:contract", verifyToken, getHolders);
+const verifyUserPro = (req, res, next) => {
+    const subType = req.subscriptionType;
+    if (subType !== 3) return res.sendStatus(401);
+    next();
+};
 
-app.get("/holders/graph/:contract", verifyToken, getHoldersGraph);
+app.post("/subscription", subscription);
+
+app.post("/subscription/trial", trial);
+
+app.get("/holders/:contract", verifyUserSubscription, getHolders);
+
+app.get("/holders/graph/:contract", verifyUserSubscription, getHoldersGraph);
+
+app.get("/holders/graph/force/:contract", verifyUserSubscription, verifyUserPro, getHoldersGraphForce);
 
 if (process.env.ENVIRONMENT !== "DEVELOPMENT") {
     https

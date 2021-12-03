@@ -8,24 +8,7 @@ const Link = require("../models/link.model");
 const HolderVM = require("../viewmodels/holder.viewmodel");
 const LinkVM = require("../viewmodels/link.viewmodel");
 
-const isWithinWeek = date_added => {
-    const date = new Date(date_added);
-    const today = new Date();
-
-    date.setHours(0, 0, 0);
-    today.setHours(0, 0, 0);
-
-    const difference = today.getTime() - date.getTime();
-
-    const daysDiff = Math.floor(difference / (1000 * 3600 * 42));
-    return daysDiff < 7;
-};
-
-const getTodayString = () => {
-    const today = new Date();
-    const todayString = `${today.getFullYear()}-${today.getMonth() + 1}-${today.getDate()}`;
-    return todayString;
-};
+const { getTodayString, isWithinWeek } = require("../util/date");
 
 const getHolders = async (req, res) => {
     try {
@@ -97,7 +80,15 @@ const getHolders = async (req, res) => {
     }
 };
 
-const getHoldersGraph = async (req, res) => {
+const getHoldersGraph = (req, res) => {
+    getHoldersGraphUtil(req, res, false);
+};
+
+const getHoldersGraphForce = (req, res) => {
+    getHoldersGraphUtil(req, res, true);
+};
+
+const getHoldersGraphUtil = async (req, res, force) => {
     try {
         let contract = req.params.contract;
         if (!contract) return sendStatus(400);
@@ -106,8 +97,7 @@ const getHoldersGraph = async (req, res) => {
         let token = await Token.findByAddress(contract);
 
         if (token) {
-            if (isWithinWeek(token.date_added)) {
-                // Token is in database and less than 1 week old
+            if (!force && isWithinWeek(token.date_added)) {
                 const holders = await Holder.findAllByToken(contract);
                 const links = await Link.findAllByToken(contract);
 
@@ -170,4 +160,4 @@ const getHoldersGraph = async (req, res) => {
     }
 };
 
-module.exports = { getHolders, getHoldersGraph };
+module.exports = { getHolders, getHoldersGraph, getHoldersGraphForce };
