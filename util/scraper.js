@@ -91,7 +91,7 @@ async function scrapeHolders(contract) {
 
     const [holdersElement] = await page.$x('//*[@id="ContentPlaceHolder1_tr_tokenHolders"]/div/div[2]/div/div');
     const holdersText = await page.evaluate(el => el.textContent, holdersElement);
-    const numberOfHolders = parseInt(holdersText.trim().split(" ")[0]);
+    const numberOfHolders = parseInt(holdersText.trim().split(" ")[0].replace(",", ""));
 
     await page.waitForSelector("#tokeholdersiframe");
     const framehandle = await page.$("#tokeholdersiframe");
