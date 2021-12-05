@@ -17,7 +17,10 @@ function getHoldersCurrentPage($) {
         if (originalTitle) {
             originalTitle = originalTitle.replace("Public Tag: ", "");
             const title = originalTitle.substring(0, originalTitle.lastIndexOf("("));
-            const contract = originalTitle.substring(originalTitle.lastIndexOf("(") + 1, originalTitle.lastIndexOf(")"));
+            const contract = originalTitle.substring(
+                originalTitle.lastIndexOf("(") + 1,
+                originalTitle.lastIndexOf(")")
+            );
 
             names.push(title);
             contracts.push(contract);
@@ -60,28 +63,23 @@ async function clickNext(frame) {
     return true;
 }
 
-async function getHolders(frame) {
-    // Get first 50 holders
+async function getHoldersCurrentPageHelper(frame) {
     await frame.waitForSelector("table tbody");
     let frameBody = await frame.$eval("body", body => body.innerHTML);
     let $ = cheerio.load(frameBody);
-    let holders = getHoldersCurrentPage($);
+    return getHoldersCurrentPage($);
+}
 
+async function getHolders(frame, n) {
+    let holders = await getHoldersCurrentPageHelper(frame);
+
+    if (n <= 50) return holders;
     await clickNext(frame);
+    holders.push(...(await getHoldersCurrentPageHelper(frame)));
 
-    // Get next 50 holders
-    await frame.waitForSelector("table tbody");
-    frameBody = await frame.$eval("body", body => body.innerHTML);
-    $ = cheerio.load(frameBody);
-    holders.push(...getHoldersCurrentPage($));
-
+    if (n <= 100) return holders;
     await clickNext(frame);
-
-    // Get last 50 holders
-    await frame.waitForSelector("table tbody");
-    frameBody = await frame.$eval("body", body => body.innerHTML);
-    $ = cheerio.load(frameBody);
-    holders.push(...getHoldersCurrentPage($));
+    holders.push(...(await getHoldersCurrentPageHelper(frame)));
 
     return holders;
 }
@@ -91,6 +89,10 @@ async function scrapeHolders(contract) {
     const page = await browser.newPage();
     await page.goto(BASE_URL + TOKEN + contract + HOLDERS_TAB);
 
+    const [holdersElement] = await page.$x('//*[@id="ContentPlaceHolder1_tr_tokenHolders"]/div/div[2]/div/div');
+    const holdersText = await page.evaluate(el => el.textContent, holdersElement);
+    const numberOfHolders = parseInt(holdersText.trim().split(" ")[0]);
+
     await page.waitForSelector("#tokeholdersiframe");
     const framehandle = await page.$("#tokeholdersiframe");
     const frame = await framehandle.contentFrame();
@@ -98,7 +100,7 @@ async function scrapeHolders(contract) {
     await frame.waitForSelector("body");
     await frame.waitForSelector("table");
 
-    let holders = await getHolders(frame);
+    let holders = await getHolders(frame, numberOfHolders);
     holders = holders.map(h => new Holder({ token_address: contract, ...h }));
 
     await browser.close();
