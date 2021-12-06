@@ -1,15 +1,16 @@
 const sql = require("./db");
+const { getTodayString } = require("../util/date");
 
-const Token = function (token) {
-    this.token_address = token.token_address;
-    this.name = token.name;
-    this.symbol = token.symbol;
-    this.decimals = token.decimals;
-    this.date_added = token.date_added;
-    this.logo = token.logo;
-    this.visits = token.visits;
-    this.featured = token.featured;
-    this.chain = token.chain;
+const Token = function (_token_address, _name, _symbol, _decimals, _logo) {
+    this.token_address = _token_address;
+    this.name = _name;
+    this.symbol = _symbol;
+    this.decimals = _decimals;
+    this.date_added = getTodayString();
+    this.logo = _logo;
+    this.visits = 0;
+    this.featured = false;
+    this.chain = "bsc";
 };
 
 Token.visit = token_address => {
