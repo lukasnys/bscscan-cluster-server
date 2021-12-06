@@ -1,10 +1,6 @@
 require("dotenv").config();
 
-const {
-    MORALIS_HOLDER_TRANSACTION_URL,
-    MORALIS_TOKEN_METADATA_URL,
-    MORALIS_HOLDER_MINTIME,
-} = require("../config/config");
+const { MORALIS_HOLDER_TRANSACTION_URL, MORALIS_TOKEN_METADATA_URL, MORALIS_HOLDER_MINTIME } = require("../config/config");
 const axios = require("axios");
 const Link = require("../models/link.model");
 const Bottleneck = require("bottleneck");
@@ -51,14 +47,19 @@ function getHoldersMap(holders) {
 
 function getLinksHelper(transactions, holdersMap) {
     const links = [];
+    const usedTransactions = [];
 
     for (const t of transactions) {
+        if (usedTransactions.includes(t.hash)) continue;
+
         const fromAddress = t.from_address;
         const toAddress = t.to_address;
 
         if (fromAddress === toAddress) continue;
 
         if (holdersMap.has(fromAddress) && holdersMap.has(toAddress)) {
+            usedTransactions.push(t.hash);
+
             const fromId = holdersMap.get(fromAddress);
             const toId = holdersMap.get(toAddress);
 
