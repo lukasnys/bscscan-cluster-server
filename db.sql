@@ -11,7 +11,7 @@ CREATE TABLE IF NOT EXISTS token (
     PRIMARY KEY(token_address)
 );
 
-CREATE TAholder_addressBLE IF NOT EXISTS holder (
+CREATE TABLE IF NOT EXISTS holder (
     token_address VARCHAR(100) NOT NULL,
     id SMALLINT NOT NULL,
     name VARCHAR(100),
