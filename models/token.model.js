@@ -6,6 +6,19 @@ const Token = function (token) {
     this.symbol = token.symbol;
     this.decimals = token.decimals;
     this.date_added = token.date_added;
+    this.logo = token.logo;
+    this.visits = token.visits;
+    this.featured = token.featured;
+    this.chain = token.chain;
+};
+
+Token.visit = token_address => {
+    return new Promise((resolve, reject) => {
+        sql.query("UPDATE token SET visits = visits + 1 WHERE token_address = ?", token_address, (err, res) => {
+            if (err) return reject(err);
+            return resolve();
+        });
+    });
 };
 
 Token.create = newToken => {

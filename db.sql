@@ -5,12 +5,15 @@ CREATE TABLE IF NOT EXISTS token (
     decimals TINYINT NOT NULL,
     date_added DATE NOT NULL,
     logo VARCHAR(128),
+    visits INT NOT NULL DEFAULT 0,
+    featured BOOLEAN NOT NULL DEFAULT 0,
+    chain CHAR(16) NOT NULL DEFAULT 'bsc',
     PRIMARY KEY(token_address)
 );
 
-CREATE TABLE IF NOT EXISTS holder (
+CREATE TAholder_addressBLE IF NOT EXISTS holder (
     token_address VARCHAR(100) NOT NULL,
-    id INT NOT NULL,
+    id SMALLINT NOT NULL,
     name VARCHAR(100),
     is_contract BOOLEAN NOT NULL DEFAULT 0,
     quantity REAL NOT NULL, 
@@ -24,6 +27,8 @@ CREATE TABLE IF NOT EXISTS link (
     token_address VARCHAR(100) NOT NULL,
     source INT NOT NULL,
     target INT NOT NULL,
+    outgoing FLOAT NOT NULL DEFAULT 0,
+    incoming FLOAT NOT NULL DEFAULT 0,
     PRIMARY KEY (token_address, source, target),
     FOREIGN KEY (token_address) REFERENCES token(token_address)
 );

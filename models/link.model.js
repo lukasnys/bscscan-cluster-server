@@ -4,6 +4,8 @@ const Link = function (link) {
     this.token_address = link.token_address;
     this.source = link.source;
     this.target = link.target;
+    this.outgoing = link.outgoing;
+    this.incoming = link.incoming;
 };
 
 Link.create = newLink => {
@@ -19,10 +21,14 @@ Link.createMany = newLinks => {
     return new Promise((resolve, reject) => {
         const linksArray = newLinks.map(Object.values);
 
-        sql.query("INSERT INTO link (token_address, source, target) VALUES ? ", [linksArray], (err, res) => {
-            if (err) return reject(err);
-            return resolve();
-        });
+        sql.query(
+            "INSERT INTO link (token_address, source, target, outgoing, incoming) VALUES ? ",
+            [linksArray],
+            (err, res) => {
+                if (err) return reject(err);
+                return resolve();
+            }
+        );
     });
 };
 
