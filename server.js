@@ -67,8 +67,6 @@ app.post("/subscription", subscription);
 
 app.post("/subscription/trial", trial);
 
-app.get("/holders/:contract", verifyUserSubscription, getHolders);
-
 app.get("/holders/graph/:contract", verifyUserSubscription, getHoldersGraph);
 
 app.get("/holders/graph/force/:contract", verifyUserSubscription, verifyUserPro, getHoldersGraphForce);
