@@ -62,19 +62,29 @@ function getLinksHelper(transactions, holdersMap) {
         const fromAddress = t.from_address;
         const toAddress = t.to_address;
 
+        if (fromAddress === toAddress) continue;
+
         if (holdersMap.has(fromAddress) && holdersMap.has(toAddress)) {
-            let fromId = holdersMap.get(fromAddress);
-            let toId = holdersMap.get(toAddress);
+            const fromId = holdersMap.get(fromAddress);
+            const toId = holdersMap.get(toAddress);
 
-            // Always insert using lowest index first
-            if (fromId > toId) {
-                [fromId, toId] = [toId, fromId];
+            const source = Math.min(fromId, toId);
+            const target = Math.max(fromId, toId);
+
+            const valueBNB = t.value / Math.pow(10, 18);
+
+            const id = links.findIndex(l => l.source === source && l.target === target);
+            if (id === -1) {
+                links.push({
+                    source: Math.min(fromId, toId),
+                    target: Math.max(fromId, toId),
+                    incoming: fromId === source ? 0.0 : valueBNB,
+                    outgoing: fromId === source ? valueBNB : 0.0,
+                });
+            } else {
+                if (source === fromId) links[id].outgoing += valueBNB;
+                else links[id].incoming += valueBNB;
             }
-
-            links.push({
-                source: fromId,
-                target: toId,
-            });
         }
     }
 
