@@ -39,6 +39,7 @@ async function getTransactions(holders) {
 }
 
 function getHoldersMap(holders) {
+    // Address -> id
     const map = new Map();
 
     for (const holder of holders) {
@@ -46,13 +47,6 @@ function getHoldersMap(holders) {
     }
 
     return map;
-}
-
-function getUniqueLinks(links) {
-    const filteredLinks = links.filter(
-        (link, index, self) => index === self.findIndex(t => t.source === link.source && t.target === link.target)
-    );
-    return filteredLinks.filter(l => l.source !== l.target);
 }
 
 function getLinksHelper(transactions, holdersMap) {
@@ -88,19 +82,14 @@ function getLinksHelper(transactions, holdersMap) {
         }
     }
 
-    return getUniqueLinks(links);
+    return links;
 }
 
-async function getLinks(contract, holders) {
+async function getLinks(holders) {
     const transactions = await getTransactions(holders);
     const holdersMap = getHoldersMap(holders);
 
-    let links = getLinksHelper(transactions, holdersMap);
-    links = getUniqueLinks(links);
-
-    links = links.map(l => new Link({ token_address: contract, ...l }));
-
-    return links;
+    return getLinksHelper(transactions, holdersMap);
 }
 
 async function getTokenMetadata(contract) {

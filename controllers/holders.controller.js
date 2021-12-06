@@ -67,8 +67,8 @@ const getHoldersGraphUtil = async (req, res, force) => {
 
         const realHolders = holders.filter(h => !h.is_contract && !h.name);
 
-        const links = await getLinks(contract, realHolders)
-            .then(links => links)
+        const links = await getLinks(realHolders)
+            .then(links => links.map(l => new Link({ token_address: contract, ...l })))
             .catch(async err => {
                 await Token.delete(contract);
                 throw err;
