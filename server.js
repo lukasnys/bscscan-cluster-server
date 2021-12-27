@@ -75,9 +75,9 @@ if (process.env.ENVIRONMENT !== "DEVELOPMENT") {
     https
         .createServer(
             {
-                key: fs.readFileSync("../server-keys/privkey.pem", "utf-8"),
-                cert: fs.readFileSync("../server-keys/cert.pem", "utf-8"),
-                ca: fs.readFileSync("../server-keys/chain.pem", "utf-8"),
+                key: fs.readFileSync("/etc/letsencrypt/live/bscscan-cluster.xyz/privkey.pem", "utf-8"),
+                cert: fs.readFileSync("/etc/letsencrypt/live/bscscan-cluster.xyz/cert.pem", "utf-8"),
+                ca: fs.readFileSync("/etc/letsencrypt/live/bscscan-cluster.xyz/chain.pem", "utf-8"),
             },
             app
         )
