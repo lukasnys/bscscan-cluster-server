@@ -3,9 +3,11 @@
 > Backend for **BscScan Cluster**, a side project I built and ran in late 2021. It found hidden wallet clusters behind BEP-20 tokens on the BNB Smart Chain.
 > Front end: [bscscan-cluster-client-react](https://github.com/lukasnys/bscscan-cluster-client-react)
 
-**Status:** archived. The app is no longer live and the code is kept here as a portfolio piece.
+**Status:** archived. The original app is no longer live. The front end runs as a **[live demo](https://bscscan-cluster.netlify.app/)** with mock data, standing in for this server.
 
-<!-- TODO: add a screenshot / GIF of the cluster graph here -->
+![Cluster graph for a token: the selected cluster of 14 wallets controls 15% of the supply](docs/graph.png)
+
+<sub>Screenshot from the demo. The data is randomly generated.</sub>
 
 ## The problem
 
